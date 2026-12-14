@@ -1,0 +1,16 @@
+{
+  "name": "StepQuest",
+  "short_name": "StepQuest",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#09856e",
+  "background_color": "#b9efff",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
