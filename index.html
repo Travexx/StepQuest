@@ -83,6 +83,9 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
 .tripTile{min-width:0;overflow-wrap:anywhere}
 #routesList .tripTile small{font-size:12px}
 #swapStops{margin-left:7px}
+.estimateOption{display:flex;gap:10px;align-items:flex-start;padding-top:12px;border-top:1px solid #c3dbed;cursor:pointer}
+.estimateOption input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:#09856e}
+.estimateOption small{margin-top:5px;font-weight:500}
 </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
 <main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
@@ -1398,8 +1401,7 @@ function dist(){
  $('#start').textContent=$('#start').dataset.pending?'Checking roads…':'Start journey'
  $('#dist').textContent=!valid?'Choose two different places at least 10 m apart.':preset?'Offline highway route · about '+km(road(preset).length)+' via '+preset.label:'Online route. Start journey sends both points to Valhalla and, if unavailable, OSRM.'
  $('#mapsPreview').innerHTML=valid?mapsPanel(a,b,!preset):''
- const check=$('#checkDrive')
- if(check)check.onclick=()=>compareDrive(check,a,b)
+
  $('#start').disabled=!valid||!!$('#start').dataset.pending
  $('#swapStops').disabled=!a&&!b
 }
@@ -1411,13 +1413,15 @@ for(const k of ['a','b'])citySelect(k,dist)
 dist()
 $('#gps').onclick=e=>{let btn=e.target;btn.textContent='Locating…';if(!navigator.geolocation)return err('Location unavailable. Pick a point on the globe.');navigator.geolocation.getCurrentPosition(({coords:c})=>{if(!btn.isConnected)return;draft.a={a:c.latitude,b:c.longitude,name:'My location'};$('#a').value='My location';$('#countrya').value='';$('#citya').value='';btn.textContent='Located';dist()},()=>{if(btn.isConnected){btn.textContent='Use my location';err('Location unavailable. Allow location access or pick on the globe.')}},{timeout:12000})}
 $('#start').onclick=async e=>{
-const btn=e.target,orig=draft,start=draft.a,end=draft.b
+const btn=e.currentTarget,orig=draft,start=draft.a,end=draft.b
+if(btn.disabled||btn.dataset.pending||!start||!end)return
+const estimate=$('#checkDrive')?.checked===true&&!offline(start,end)
 btn.dataset.pending='1';btn.disabled=true;btn.textContent='Checking roads…';err('')
 let path
 try{path=await findRoad(start,end)}catch(ex){if(btn.isConnected&&dlg.open&&orig===draft&&start===draft.a&&end===draft.b){err(ex.message);const retry=document.createElement('button');retry.className='soft';retry.textContent='Choose offline route';retry.onclick=()=>offlinePicker(start);$('.err').append(document.createElement('br'),retry);retry.scrollIntoView({block:'nearest'})}return}
 finally{if(btn.isConnected){delete btn.dataset.pending;btn.textContent='Start journey';dist()}}
 if(!btn.isConnected||!dlg.open||orig!==draft||start!==draft.a||end!==draft.b)return
-clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();note('Journey started! Add steps to move.')}
+clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();note('Journey started! Add steps to move.');if(estimate)void compareDrive(start,end,path)}
 }
 function pick(k){
  const p=draft[k]||countries.get($('#country'+k).value)?.[0]||draft.a||g.a
@@ -1429,34 +1433,33 @@ window.addEventListener('storage',e=>{if(e.key==='stepquest1'&&e.newValue){endWa
 let last=today();setInterval(()=>{if(today()!==last){last=today();render()}},30000)
 
 // Directions stay separate from the game's own map and saved progress.
-const mapsBrowserKey='' // Only configure with a site- and API-restricted Maps JavaScript browser key.
+const estimateService='https://stepquest-routes-888426846636.us-central1.run.app/estimate'
 function mapsPanel(a,b,allowEstimate=false){
  const coords=p=>p.a.toFixed(6)+','+p.b.toFixed(6)
  const q=new URLSearchParams({api:'1',origin:coords(a),destination:coords(b),travelmode:'driving',avoid:'ferries'})
  return '<div class="mapCheck"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?'+q+'">Preview in Google Maps ↗</a><small>Opens both points in Google Maps and requests no ferries. Directions may differ from your game route.</small>'+
- (allowEstimate&&mapsBrowserKey?'<button type="button" id="checkDrive">Check Google driving distance</button><output aria-live="polite"></output>':'')+'</div>'
+ (allowEstimate&&location.origin==='https://travexx.github.io'?'<label class="estimateOption"><input type="checkbox" id="checkDrive"><span>Compare Google driving distance<small>On Start journey, send both points to Google through StepQuest. Up to 10 checks per browser and 100 total per day, resetting at midnight UTC. Your game follows the road planner.</small></span></label>':'')+'</div>'
 }
-let loadGoogle
-async function compareDrive(button,a,b){
- const result=button.nextElementSibling
- button.disabled=true
- result.textContent='Checking Google Maps…'
+// Reserve one slot per confirmed custom journey. A slow estimate never blocks play.
+async function compareDrive(a,b,journey){
+ let message='Google estimate unavailable. Using the free road route.'
  try{
-  if(!loadGoogle)loadGoogle=new Promise((resolve,reject)=>{
-   const script=document.createElement('script')
-   script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:mapsBrowserKey,v:'weekly'})
-   script.onload=resolve;script.onerror=()=>{loadGoogle=null;reject(Error())}
-   document.head.append(script)
+  const key='stepquest.routing-player.v1'
+  let player=localStorage.getItem(key)
+  if(!player){player=crypto.randomUUID();localStorage.setItem(key,player)}
+  const coord=p=>[+p.a.toFixed(6),+p.b.toFixed(6)]
+  const response=await fetch(estimateService,{
+   method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',
+   signal:AbortSignal.timeout(12000),redirect:'error',cache:'no-store',
+   body:JSON.stringify({player,id:crypto.randomUUID(),start:coord(a),end:coord(b),confirmed:true})
   })
-  await loadGoogle
-  if(!button.isConnected||!dlg.open)return
-  const {Route}=await google.maps.importLibrary('routes')
-  if(!button.isConnected||!dlg.open)return
-  const {routes}=await Route.computeRoutes({origin:{lat:a.a,lng:a.b},destination:{lat:b.a,lng:b.b},travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',routeModifiers:{avoidFerries:true},fields:['distanceMeters']})
-  if(!Number.isFinite(routes[0]?.distanceMeters))throw Error()
-  result.textContent='Google Maps · '+km(routes[0].distanceMeters/1000)+' driving estimate. StepQuest checks roads separately.'
-  button.hidden=true
- }catch{result.textContent='No Google estimate available. You can still try Start journey.';button.disabled=false}
+  const data=await response.json()
+  if(response.ok&&Number.isFinite(data.meters)&&data.meters>0)
+   message='Google Maps · '+km(data.meters/1000)+' driving estimate. Game route · '+km(journey.length)
+  else if(response.status===429)
+   message=(data.status==='player'?'Your daily Google limit':'Google request limit')+' reached. Using the free road route.'
+ }catch{}
+ if(g.path===journey&&!dlg.open)note(message)
 }
 const linkAreas=[...Array(13).fill("North America"),...Array(5).fill("Europe"),...Array(3).fill("Asia"),"Oceania"]
 
