@@ -74,6 +74,15 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
  .steps .primary{min-height:44px}dialog input,dialog select{font-size:16px}
 }
 @media(max-width:365px){.player{padding-inline:6px}.player .row{gap:4px}.portrait{width:34px;height:34px}}
+
+#start{width:100%}.mapCheck{background:#edf6ff;color:#264d6c;border-radius:15px;padding:8px 12px 12px;margin:10px 0}
+.mapCheck a{display:flex;align-items:center;color:#17578b;font-size:15px;font-weight:750;text-decoration:none;min-height:40px}
+.mapCheck small,.mapCheck output{display:block;font-size:12px;line-height:1.45}
+.mapCheck button{margin-top:8px;background:white}
+.highwayIcon{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;background:#d5f1e8;border-radius:15px;color:#08705f}
+.tripTile{min-width:0;overflow-wrap:anywhere}
+#routesList .tripTile small{font-size:12px}
+#swapStops{margin-left:7px}
 </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
 <main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
@@ -635,7 +644,8 @@ data=await requestRoad('https://valhalla1.openstreetmap.de/route?json='+encodeUR
 if(data?.error_code&&![170,171,442].includes(data.error_code))return backupRoad(a,b)
 let trip=data?.trip,leg=trip?.legs?.[0]
 if(trip?.status!==0||trip.legs?.length!==1||!leg?.shape||!leg.maneuvers?.length)throw Error('No connected road route found. Choose two places on the same road network.')
-if(trip.summary?.has_ferry!==false||leg.summary?.has_ferry!==false||leg.maneuvers.some(m=>m.travel_mode!=='drive'||[28,29].includes(m.type)||m.ferry||m.tunnel||m.rail_ferry||m.travel_type==="ferry"))throw Error('Water crossing or unverified road segment. Choose a route connected by roads and bridges.')
+if(trip.summary?.has_ferry===true||leg.summary?.has_ferry===true||leg.maneuvers.some(m=>m.travel_mode!=='drive'||[28,29].includes(m.type)||m.ferry||m.tunnel||m.rail_ferry||m.travel_type==="ferry"))throw Error('Water crossing or unverified road segment. Choose a route connected by roads and bridges.')
+if(trip.summary?.has_ferry!==false||leg.summary?.has_ferry!==false)return backupRoad(a,b)
 return validateRoad(a,b,decodeRoad(leg.shape),trip.summary.length)
 }
 function validateRoad(a,b,points,length){
@@ -1374,15 +1384,29 @@ stroll(from,to,n,rewards,before)
 function settings(){modal('Settings',`<form id="prefs"><label>Daily goal in steps<input required id="goal" type="number" min="1" max="999999" value="${g.goal}"></label><label>Step length in meters<input required id="stride" type="number" step=".01" min=".1" max="3" value="${g.stride}"></label><p>Distance uses your step length and speed multiplier. Changes apply to future steps. Journeys follow roads on an illustrated globe. Offline routes use approximate highway distances. Online routes use Valhalla and © OpenStreetMap contributors.</p><button class="primary">Save settings</button></form><p>Progress is stored in this browser. ${g.demo?'You’re currently in demo mode.':''}</p><button class="soft" id="reset">${g.demo?'Leave demo':'Reset progress'}</button>`)
 $('#prefs').onsubmit=e=>{e.preventDefault();g.goal=+$('#goal').value;g.stride=+$('#stride').value;save();dlg.close()}
 $('#reset').onclick=()=>{if(g.demo||confirm('Erase all saved journeys, postcards, steps and upgrades?')){for(const d in pendingDays)delete pendingDays[d];if(g.demo)clearDemo();else g=fresh();save();center();dlg.close()}}}
-function journeys(){modal('Journeys',`<p>${g.demo?'Sample journey':'Current journey'} · ${g.path.label}</p><h2>${g.a.name} → ${g.b.name}</h2><p>${km(min(route.length,g.walk))} of ${km(route.length)} • ${g.walk>=route.length?'Arrived':km(route.length-g.walk)+' left'}</p><button class="soft" onclick="gallery()">Postcards · ${nextStop()}</button><button class="primary" onclick="browseTrips()">Browse routes</button><button class="soft" onclick="planner()">New route</button><p>Past journeys</p>${g.history.map(h=>`<div class="item">${h.a.name} → ${h.b.name}<small>${h.date} • ${km(h.walk)} • ${h.status}</small></div>`).join('')||'<small>Your past routes will appear here.</small>'}`)}
+function journeys(){modal('Journeys',`<p>${g.demo?'Sample journey':'Current journey'} · ${g.path.label}</p><h2>${g.a.name} → ${g.b.name}</h2><p>${km(min(route.length,g.walk))} of ${km(route.length)} • ${g.walk>=route.length?'Arrived':km(route.length-g.walk)+' left'}</p><button class="soft" onclick="gallery()">Postcards · ${nextStop()}</button><button class="primary" onclick="browseTrips()">Browse routes</button><button class="soft" onclick="planner()">New route</button>${mapsPanel(g.a,g.b)}<p>Past journeys</p>${g.history.map(h=>`<div class="item">${h.a.name} → ${h.b.name}<small>${h.date} • ${km(h.walk)} • ${h.status}</small></div>`).join('')||'<small>Your past routes will appear here.</small>'}`)}
 let draft
 function planner(resume=false){
 if(selecting)center()
 if(!resume)draft={a:g.walk>=route.length?g.b:g.a,b:g.walk>=route.length?null:g.b}
 closePicker()
-modal('Plan a journey',`<p>Roads and bridges only. No ferries. Choose a city, coordinates or globe point.</p><datalist id="cities">${cities.map(c=>'<option value="'+c.name+'">').join('')}</datalist>${['a','b'].map(cityFields).join('')}<button class="soft" onclick="offlinePicker(draft.a)">Offline routes</button><p id="dist"></p><small>Routes via Valhalla and OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><p>${g.demo?'Starting a route clears the demo and begins at zero.':'Your current route will be archived. Future steps count toward the new route.'}</p><button class="primary" id="start">Start journey</button>`)
+modal('Plan a journey',`<p>Pick two cities or points. Roads and bridges only, no ferries.</p><datalist id="cities">${cities.map(c=>'<option value="'+c.name+'">').join('')}</datalist>${['a','b'].map(cityFields).join('')}<button class="soft" onclick="offlinePicker(draft.a)">Offline routes</button><button type="button" class="soft" id="swapStops">⇅ Swap</button><p id="dist"></p><button class="primary" id="start">Start journey</button><div id="mapsPreview"></div><small>Routes via Valhalla and OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><p>${g.demo?'Starting a route clears the demo and begins at zero.':'Your current route will be archived. Future steps count toward the new route.'}</p>`)
 for(let k of ['a','b']){let el=$('#'+k);el.value=draft[k]?.text||draft[k]?.name||'';el.onfocus=()=>el.select();el.oninput=()=>{err('');let v=el.value.trim(),coords=v.split(',').map(Number);draft[k]=cities.find(p=>normalizeCity(p.name)===normalizeCity(v))||(/^-?[\d.]+,\s*-?[\d.]+$/.test(v)&&Math.abs(coords[0])<=90&&Math.abs(coords[1])<=180?{a:coords[0],b:coords[1],name:k==='a'?'Start':'Goal',text:v}:null);dist()}}
-function dist(){let length=draft.a&&draft.b?arc(draft.a,draft.b).length:0;$('#dist').textContent=length>=.01?(offline(draft.a,draft.b)?'Offline highway route · about '+km(road(offline(draft.a,draft.b)).length):'Online route. Start journey sends these two coordinates to Valhalla and, if unavailable, the OSRM backup planner.'):'Choose two different places at least 10 m apart.';$('#start').disabled=length<.01||!!$('#start').dataset.pending}
+function dist(){
+ const {a,b}=draft,valid=!!(a&&b&&arc(a,b).length>=.01)
+ const preset=valid&&offline(a,b)
+ $('#start').textContent=$('#start').dataset.pending?'Checking roads…':'Start journey'
+ $('#dist').textContent=!valid?'Choose two different places at least 10 m apart.':preset?'Offline highway route · about '+km(road(preset).length)+' via '+preset.label:'Online route. Start journey sends both points to Valhalla and, if unavailable, OSRM.'
+ $('#mapsPreview').innerHTML=valid?mapsPanel(a,b,!preset):''
+ const check=$('#checkDrive')
+ if(check)check.onclick=()=>compareDrive(check,a,b)
+ $('#start').disabled=!valid||!!$('#start').dataset.pending
+ $('#swapStops').disabled=!a&&!b
+}
+$('#swapStops').onclick=()=>{
+ const flip=p=>p?.name==='Start'||p?.name==='Goal'?{...p,name:p.name==='Start'?'Goal':'Start'}:p
+ draft={a:flip(draft.b),b:flip(draft.a)};planner(true)
+}
 for(const k of ['a','b'])citySelect(k,dist)
 dist()
 $('#gps').onclick=e=>{let btn=e.target;btn.textContent='Locating…';if(!navigator.geolocation)return err('Location unavailable. Pick a point on the globe.');navigator.geolocation.getCurrentPosition(({coords:c})=>{if(!btn.isConnected)return;draft.a={a:c.latitude,b:c.longitude,name:'My location'};$('#a').value='My location';$('#countrya').value='';$('#citya').value='';btn.textContent='Located';dist()},()=>{if(btn.isConnected){btn.textContent='Use my location';err('Location unavailable. Allow location access or pick on the globe.')}},{timeout:12000})}
@@ -1404,16 +1428,242 @@ function picked(p){draft[selecting]={...p,name:selecting==='a'?'Start':'Goal',te
 window.addEventListener('storage',e=>{if(e.key==='stepquest1'&&e.newValue){endWalk(false);g=JSON.parse(e.newValue);dlg.close();center();render()}})
 let last=today();setInterval(()=>{if(today()!==last){last=today();render()}},30000)
 
-function browseTrips(){
- modal('Choose a route',`<div class="routeFilters"><select aria-label="Continent" id="continent"><option>All continents</option>${['Africa','Antarctica','Asia','Europe','North America','Oceania','South America'].map(r=>'<option>'+r+'</option>').join('')}</select><button class="soft" onclick="planner()">Plan by city</button></div><button id="offlinePicker" class="soft" onclick="offlinePicker(g.a)">Choose connected cities offline</button><p id="tripCount"></p><div id="routesList"></div>`)
- dlg.classList.add('wide')
- function list(){
- const entries=corridors.map(([a,b],i)=>({a,b,id:i===0?3:i===1?5:i+7,d:road(offline(a,b)).length})).filter(t=>!$('#continent').selectedIndex||region(t.id)===$('#continent').value).sort((a,b)=>a.d-b.d)
- $('#tripCount').textContent=entries.length+' offline routes · Select a trip to review it before starting.'
- $('#routesList').innerHTML=entries.map(({a,b,id,d})=>`<button class="tripTile" onclick="chooseTrip(${id})">${art(id)}<span>${a.name} to ${b.name}<small>${cards[id][0]} · ${km(d)}</small></span></button>`).join('')
- dlg.scrollTop=0
+// Directions stay separate from the game's own map and saved progress.
+const mapsBrowserKey='' // Only configure with a site- and API-restricted Maps JavaScript browser key.
+function mapsPanel(a,b,allowEstimate=false){
+ const coords=p=>p.a.toFixed(6)+','+p.b.toFixed(6)
+ const q=new URLSearchParams({api:'1',origin:coords(a),destination:coords(b),travelmode:'driving',avoid:'ferries'})
+ return '<div class="mapCheck"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?'+q+'">Preview in Google Maps ↗</a><small>Opens both points in Google Maps and requests no ferries. Directions may differ from your game route.</small>'+
+ (allowEstimate&&mapsBrowserKey?'<button type="button" id="checkDrive">Check Google driving distance</button><output aria-live="polite"></output>':'')+'</div>'
+}
+let loadGoogle
+async function compareDrive(button,a,b){
+ const result=button.nextElementSibling
+ button.disabled=true
+ result.textContent='Checking Google Maps…'
+ try{
+  if(!loadGoogle)loadGoogle=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:mapsBrowserKey,v:'weekly'})
+   script.onload=resolve;script.onerror=()=>{loadGoogle=null;reject(Error())}
+   document.head.append(script)
+  })
+  await loadGoogle
+  if(!button.isConnected||!dlg.open)return
+  const {Route}=await google.maps.importLibrary('routes')
+  if(!button.isConnected||!dlg.open)return
+  const {routes}=await Route.computeRoutes({origin:{lat:a.a,lng:a.b},destination:{lat:b.a,lng:b.b},travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',routeModifiers:{avoidFerries:true},fields:['distanceMeters']})
+  if(!Number.isFinite(routes[0]?.distanceMeters))throw Error()
+  result.textContent='Google Maps · '+km(routes[0].distanceMeters/1000)+' driving estimate. StepQuest checks roads separately.'
+  button.hidden=true
+ }catch{result.textContent='No Google estimate available. You can still try Start journey.';button.disabled=false}
+}
+const linkAreas=[...Array(13).fill("North America"),...Array(5).fill("Europe"),...Array(3).fill("Asia"),"Oceania"]
+
+// Simplified North American highway traces for the illustrated globe.
+links.push(
+['Minneapolis','Duluth','I-35',[[45.08,-93.18],[45.35,-93],[45.8,-92.98],[46.01,-92.93],[46.45,-92.77],[46.67,-92.46],[46.72,-92.21],[46.75,-92.14]]],
+['Minneapolis','Winnipeg','I-94 / I-29 / MB 75',[[45.08,-93.36],[45.23,-93.65],[45.5,-94.24],[45.66,-94.82],[45.85,-95.39],[46.25,-96.09],[46.83,-96.76],[46.85,-96.84],[47.92,-97.09],[49,-97.24],[49.36,-97.35],[49.77,-97.15]]],
+['Minneapolis','Kansas City','I-35',[[44.8,-93.29],[44.29,-93.29],[43.66,-93.35],[43.15,-93.33],[42.02,-93.57],[41.65,-93.57],[41.6,-93.78],[41.02,-93.78],[40.52,-93.98],[39.75,-94.23],[39.24,-94.45]]],
+['Kansas City','St. Louis','I-70',[[39.05,-94.41],[39.01,-93.74],[38.96,-92.75],[38.97,-92.33],[38.91,-91.93],[38.81,-91.14],[38.78,-90.48],[38.73,-90.27]]],
+['St. Louis','Chicago','I-55',[[38.62,-90.18],[38.68,-90.03],[38.93,-89.82],[39.68,-89.64],[39.83,-89.6],[40.15,-89.37],[40.48,-89.03],[40.9,-88.66],[41.48,-88.2],[41.76,-87.92],[41.84,-87.64]]],
+['Kansas City','Denver','I-70',[[39.09,-94.81],[39.07,-95.69],[38.96,-96.26],[38.87,-97.62],[38.9,-99.32],[39.33,-100.47],[39.37,-101.71],[39.3,-102.28],[39.29,-103.08],[39.73,-104.43]]],
+['Kansas City','Dallas','I-35',[[38.89,-94.78],[38.41,-96.18],[37.67,-97.25],[36.71,-97.33],[35.47,-97.47],[34.17,-97.16],[33.21,-97.14],[32.98,-96.94]]],
+['Dallas','Austin','I-35E / I-35',[[32.41,-96.86],[31.56,-97.12],[31.1,-97.36],[30.64,-97.68],[30.51,-97.68]]],
+['Dallas','Houston','I-45',[[32.31,-96.61],[32.08,-96.44],[31.71,-96.16],[30.72,-95.57],[30.31,-95.47],[30.02,-95.43]]],
+['Austin','Houston','TX 71 / I-10',[[30.2,-97.65],[30.1,-97.31],[29.91,-96.88],[29.7,-96.54],[29.78,-96.16],[29.78,-95.82]]],
+['Houston','New Orleans','I-10 / I-12 / I-55',[[29.8,-95.05],[30.07,-94.13],[30.24,-93.24],[30.25,-92.01],[30.35,-91.72],[30.44,-91.19],[30.43,-91.08],[30.48,-90.47],[30.28,-90.4],[30.08,-90.44],[30.02,-90.28],[30,-90.15]]],
+['New Orleans','Nashville','I-10 / I-59 / I-65',[[30,-90.03],[30.04,-89.94],[30.14,-89.86],[30.2,-89.8],[30.29,-89.75],[31.32,-89.34],[32.35,-88.7],[33.2,-87.55],[33.51,-86.81],[34.61,-86.92],[35.21,-86.91],[35.93,-86.82]]],
+['St. Louis','Nashville','I-64 / I-57 / I-24',[[38.62,-90.18],[38.58,-89.89],[38.35,-89.41],[38.29,-88.94],[37.73,-88.95],[37.52,-88.96],[37.14,-88.74],[37.06,-88.69],[36.99,-88.31],[36.85,-87.49],[36.55,-87.26]]],
+['Nashville','Atlanta','I-24 / I-75',[[35.85,-86.39],[35.47,-86.08],[35.22,-85.85],[35.04,-85.68],[35.01,-85.39],[34.99,-85.2],[34.76,-85.01],[34.17,-84.79],[33.95,-84.52]]],
+['Atlanta','Orlando','I-75 / Florida Turnpike',[[33.52,-84.28],[32.84,-83.72],[31.46,-83.53],[30.84,-83.32],[30.19,-82.7],[29.66,-82.4],[29.18,-82.19],[28.86,-82.09],[28.55,-81.59]]],
+['Orlando','Miami','Florida Turnpike',[[28.4,-81.4],[28.22,-81.29],[27.65,-80.67],[27.39,-80.4],[27.1,-80.24],[26.72,-80.16],[26.1,-80.22],[25.94,-80.21]]],
+['Atlanta','Washington DC','I-85 / I-95 / I-295',[[33.91,-84.25],[34.47,-83.07],[34.81,-82.36],[35.23,-80.88],[36.04,-79.83],[36.03,-78.89],[36.69,-78.14],[37.22,-77.4],[37.5,-77.29],[37.66,-77.46],[38.3,-77.49],[38.8,-77.15],[38.87,-77.05]]],
+['Washington DC','Philadelphia','I-95 / I-695 west / I-495',[[38.96,-76.96],[39.1,-76.89],[39.24,-76.7],[39.37,-76.75],[39.41,-76.59],[39.36,-76.46],[39.56,-76.1],[39.65,-75.74],[39.71,-75.56],[39.84,-75.38],[39.89,-75.22]]],
+['Philadelphia','New York','I-95 / NJ Turnpike / George Washington Bridge',[[39.98,-75.13],[39.99,-75.06],[40.01,-74.99],[40.14,-74.72],[40.44,-74.39],[40.7,-74.15],[40.85,-74.02],[40.85,-73.96],[40.85,-73.94],[40.78,-73.99],[40.73,-74.01]]],
+['Chicago','Detroit','I-94',[[41.73,-87.62],[41.58,-87.35],[41.68,-86.88],[42.07,-86.43],[42.25,-85.6],[42.26,-84.42],[42.24,-83.73],[42.25,-83.34]]],
+['Detroit','Toronto','Ambassador Bridge / Highway 401',[[42.32,-83.08],[42.3,-83.06],[42.24,-83.01],[42.29,-82.71],[42.37,-82.18],[42.92,-81.21],[43.13,-80.74],[43.4,-80.36],[43.57,-79.74],[43.63,-79.48]]],
+['Detroit','Cleveland','I-75 / I-80 / I-90',[[42.24,-83.17],[41.92,-83.38],[41.66,-83.55],[41.58,-83.56],[41.35,-83.1],[41.32,-82.59],[41.39,-82.11],[41.47,-81.84]]],
+['Los Angeles','Las Vegas','I-10 / I-15',[[34.07,-117.55],[34.32,-117.47],[34.54,-117.29],[34.89,-117.02],[35.27,-116.07],[35.61,-115.39],[35.98,-115.19]]],
+['Las Vegas','Phoenix','I-11 / US 93 / US 60',[[36.04,-114.96],[35.96,-114.85],[36.01,-114.74],[36.01,-114.73],[35.65,-114.49],[35.19,-114.06],[35.16,-113.68],[34.78,-113.62],[33.97,-112.73],[33.63,-112.34]]],
+['Los Angeles','San Diego','I-5',[[33.94,-118.12],[33.77,-117.86],[33.51,-117.66],[33.43,-117.61],[33.21,-117.39],[33.03,-117.28],[32.88,-117.23],[32.76,-117.2]]],
+['San Diego','Tijuana','I-5 / San Ysidro',[[32.66,-117.11],[32.59,-117.09],[32.54,-117.03]]],
+['Las Vegas','Salt Lake City','I-15',[[36.42,-114.89],[36.81,-114.07],[37.09,-113.55],[37.68,-113.08],[38.76,-112.33],[39.71,-111.82],[40.24,-111.66],[40.5,-111.89]]],
+['Salt Lake City','Denver','I-80 / I-25',[[40.73,-111.55],[40.97,-111.45],[41.26,-110.96],[41.59,-109.23],[41.78,-107.24],[41.3,-105.59],[41.12,-104.83],[40.59,-105],[40.17,-104.98]]],
+['Seattle','Portland','I-5',[[47.45,-122.27],[47.22,-122.44],[47.03,-122.9],[46.72,-122.96],[46.16,-122.91],[45.91,-122.74],[45.63,-122.67],[45.6,-122.68]]],
+['Portland','Salt Lake City','I-84 / I-15',[[45.54,-122.4],[45.58,-122.03],[45.69,-121.53],[45.61,-121.18],[45.68,-120.84],[45.82,-119.73],[45.84,-119.29],[45.65,-118.8],[45.33,-118.08],[44.78,-117.81],[44.02,-116.95],[43.58,-116.22],[42.6,-114.46],[42.56,-113.76],[41.51,-112.05],[41.22,-112.02]]],
+['Calgary','Banff','Trans-Canada Highway',[[51.08,-114.22],[51.09,-114.76],[51.1,-115.03],[51.09,-115.35],[51.16,-115.53]]],
+['Calgary','Edmonton','Highway 2',[[51.15,-114.03],[51.29,-114],[51.83,-114.01],[52.27,-113.86],[52.68,-113.64],[53.27,-113.55],[53.49,-113.49]]],
+['Lake Louise','Vancouver','Trans-Canada / Coquihalla',[[51.4,-116.49],[51.3,-116.98],[51.52,-117.51],[51.3,-117.52],[51,-118.19],[50.88,-118.98],[50.7,-119.3],[50.88,-119.46],[50.82,-119.69],[50.67,-120.33],[50.11,-120.8],[49.64,-121.01],[49.38,-121.44],[49.13,-121.95],[49.05,-122.33],[49.19,-122.77],[49.22,-122.81],[49.25,-123.03]]],
+['Toronto','Ottawa','Highways 401 and 416',[[43.77,-79.28],[43.86,-78.87],[43.99,-78.18],[44.19,-77.39],[44.27,-76.51],[44.6,-75.7],[44.74,-75.53],[45.03,-75.63],[45.33,-75.82]]],
+['Ottawa','Montreal','Highway 417 / A-40',[[45.42,-75.55],[45.31,-75.08],[45.51,-74.64],[45.45,-74.14],[45.42,-73.99],[45.43,-73.96],[45.49,-73.73]]],
+['Montreal','Quebec City','A-40 / A-440',[[45.57,-73.61],[45.7,-73.49],[45.74,-73.47],[45.98,-73.21],[46.22,-72.94],[46.35,-72.58],[46.58,-72.2],[46.74,-71.69],[46.81,-71.32]]],
+['Winnipeg','Calgary','Trans-Canada Highway',[[49.83,-97.33],[49.97,-98.29],[49.88,-99.95],[50.43,-104.62],[50.41,-105.54],[50.29,-107.79],[50.05,-110.68],[50.58,-111.88],[51.04,-113.4]]]
+)
+
+;linkAreas.push(...Array(37).fill("North America"),...Array(0).fill("Europe"))
+
+// Simplified European highway waypoints for virtual travel.
+links.push(
+['London','Birmingham','M1 / M6',[[51.57,-.23],[51.72,-.38],[51.88,-.46],[52.06,-.7],[52.22,-.96],[52.4,-1.18],[52.44,-1.49],[52.51,-1.82]]],
+['Birmingham','Manchester','M6 / M56',[[52.55,-2],[52.8,-2.13],[53,-2.26],[53.16,-2.35],[53.35,-2.43],[53.39,-2.28]]],
+['Manchester','Liverpool','M62',[[53.48,-2.37],[53.42,-2.58],[53.4,-2.8]]],
+['Manchester','Leeds','M62',[[53.55,-2.25],[53.61,-2.1],[53.65,-1.93],[53.69,-1.78],[53.74,-1.58]]],
+['Manchester','Glasgow','M61 / M6 / A74(M) / M74',[[53.53,-2.36],[53.7,-2.64],[53.8,-2.66],[54.06,-2.78],[54.33,-2.71],[54.61,-2.66],[54.89,-2.94],[54.99,-3.07],[55.13,-3.35],[55.47,-3.65],[55.78,-4.05]]],
+['Glasgow','Edinburgh','M8',[[55.86,-4.09],[55.83,-3.9],[55.89,-3.58],[55.92,-3.32]]],
+['London','Bristol','M4',[[51.49,-.32],[51.49,-.61],[51.42,-.97],[51.46,-1.38],[51.54,-1.8],[51.52,-2.29],[51.53,-2.55]]],
+['Bristol','Cardiff','M4 / Prince of Wales Bridge',[[51.53,-2.55],[51.56,-2.65],[51.56,-2.69],[51.58,-2.74],[51.58,-2.8],[51.6,-2.99],[51.55,-3.09]]],
+['Bristol','Birmingham','M5',[[51.54,-2.61],[51.74,-2.36],[51.88,-2.16],[52.04,-2.11],[52.2,-2.17],[52.37,-2.05]]],
+['Dublin','Belfast','M1 / A1',[[53.42,-6.22],[53.71,-6.38],[54,-6.42],[54.18,-6.36],[54.35,-6.27],[54.49,-6.05]]],
+['Dublin','Galway','M4 / M6',[[53.36,-6.51],[53.43,-6.86],[53.42,-7.36],[53.44,-7.94],[53.32,-8.23],[53.3,-8.75]]],
+['Dublin','Cork','M7 / M8',[[53.3,-6.42],[53.21,-6.68],[53.04,-7.32],[52.81,-7.57],[52.52,-7.89],[52.27,-8.23],[52.14,-8.27],[51.92,-8.38]]],
+['Paris','Lille','A1',[[48.94,2.36],[49.21,2.59],[49.47,2.69],[49.86,2.82],[50.27,2.92],[50.47,3.02]]],
+['Lille','Brussels','A27 / E429',[[50.59,3.14],[50.63,3.39],[50.65,3.79],[50.72,4.22],[50.8,4.29]]],
+['Brussels','Antwerp','E19',[[50.89,4.45],[51.01,4.47],[51.14,4.43]]],
+['Brussels','Bruges','E40',[[50.87,4.26],[50.92,4.02],[51.01,3.72],[51.08,3.44],[51.17,3.19]]],
+['Antwerp','Rotterdam','E19 / A16',[[51.24,4.47],[51.4,4.65],[51.58,4.74],[51.7,4.64],[51.74,4.63],[51.81,4.64],[51.84,4.57],[51.9,4.54],[51.91,4.54]]],
+['Rotterdam','The Hague','A13',[[51.95,4.42],[52,4.38],[52.05,4.36]]],
+['The Hague','Amsterdam','A4',[[52.06,4.4],[52.13,4.53],[52.22,4.6],[52.31,4.76],[52.34,4.83]]],
+['Amsterdam','Utrecht','A2',[[52.33,4.91],[52.25,4.98],[52.15,5],[52.09,5.06]]],
+['Brussels','Cologne','E40 / A4',[[50.88,4.49],[50.84,4.7],[50.69,5.26],[50.65,5.6],[50.73,5.69],[50.76,6.06],[50.84,6.36],[50.9,6.85]]],
+['Cologne','Frankfurt','A3',[[50.93,6.98],[50.88,7.09],[50.79,7.24],[50.53,7.6],[50.43,7.82],[50.39,8.07],[50.08,8.35],[50.05,8.58]]],
+['Frankfurt','Stuttgart','A5 / A8',[[49.98,8.59],[49.86,8.61],[49.4,8.63],[49.26,8.63],[48.98,8.46],[48.91,8.69],[48.77,8.99]]],
+['Frankfurt','Munich','A3 / A9',[[49.98,9.15],[49.87,9.51],[49.74,9.94],[49.61,10.73],[49.51,11.21],[49.09,11.35],[48.76,11.45],[48.34,11.61]]],
+['Munich','Salzburg','A8 / A1',[[48.03,11.64],[47.88,11.8],[47.81,12.1],[47.82,12.36],[47.81,12.51],[47.82,12.65],[47.77,12.93]]],
+['Salzburg','Vienna','A1',[[47.84,13.04],[47.86,13.34],[47.97,13.59],[48.17,14.05],[48.2,14.32],[48.11,14.86],[48.21,15.32],[48.17,15.63],[48.17,16.18]]],
+['Vienna','Bratislava','A4 / A6',[[48.18,16.44],[48.13,16.58],[48.02,16.88],[48.05,17],[48.12,17.08],[48.14,17.1]]],
+['Bratislava','Budapest','D2 / M15 / M1',[[48.14,17.08],[48.09,17.09],[47.88,17.15],[47.78,17.28],[47.63,17.67],[47.64,18.32],[47.48,18.81],[47.46,18.99]]],
+['Prague','Brno','D1',[[50.02,14.49],[49.81,14.83],[49.54,15.36],[49.46,15.61],[49.35,16.02],[49.16,16.54]]],
+['Brno','Bratislava','D2',[[49.12,16.63],[48.93,16.73],[48.77,16.93],[48.68,17],[48.4,17.02],[48.21,17.04]]],
+['Berlin','Dresden','A13',[[52.4,13.51],[52.23,13.56],[51.87,13.89],[51.51,13.9],[51.29,13.75],[51.11,13.73]]],
+['Berlin','Hamburg','A24',[[52.55,13.23],[52.71,13.03],[52.93,12.77],[53.15,12.48],[53.41,11.86],[53.51,11.27],[53.54,10.59],[53.56,10.14]]],
+['Berlin','Warsaw','A12 / A2',[[52.33,13.59],[52.34,14.03],[52.32,14.55],[52.32,14.59],[52.31,15.58],[52.36,16.89],[52.21,18.25],[51.91,19.62],[52.17,20.66]]],
+['Warsaw','Gdańsk','S7',[[52.33,20.89],[52.62,20.39],[53.12,20.39],[53.68,19.97],[54.12,19.39],[54.26,18.96],[54.27,18.93],[54.31,18.73]]],
+['Paris','Lyon','A6',[[48.76,2.35],[48.53,2.51],[48.12,2.89],[47.8,3.56],[47.51,4.03],[47.02,4.84],[46.78,4.83],[46.31,4.83],[45.93,4.74]]],
+['Lyon','Marseille','A7',[[45.67,4.83],[45.52,4.83],[44.93,4.88],[44.55,4.78],[44.13,4.82],[43.85,4.93],[43.65,5.07],[43.44,5.25]]],
+['Paris','Bordeaux','A10',[[48.72,2.23],[48.44,1.99],[47.94,1.84],[47.62,1.35],[47.39,.71],[46.57,.3],[46.28,-.39],[45.75,-.66],[45.04,-.45],[44.89,-.52]]],
+['Bordeaux','Toulouse','A62',[[44.78,-.56],[44.54,-.24],[44.45,.18],[44.17,.61],[44.08,1.1],[43.99,1.32],[43.75,1.37]]],
+['Madrid','Valencia','A-3',[[40.32,-3.45],[40.02,-3],[39.88,-2.48],[39.53,-2.12],[39.55,-1.92],[39.48,-1.1],[39.44,-.78]]],
+['Lisbon','Porto','A1',[[38.79,-9.13],[38.96,-8.99],[39.23,-8.73],[39.73,-8.75],[40.21,-8.52],[40.65,-8.54],[41.11,-8.59],[41.14,-8.59]]],
+['Milan','Turin','A4',[[45.52,9.11],[45.5,8.85],[45.47,8.62],[45.35,8.24],[45.19,7.88],[45.12,7.7]]],
+['Milan','Bologna','A1',[[45.39,9.29],[45.23,9.5],[45.07,9.73],[45.04,9.74],[44.82,10.32],[44.73,10.65],[44.61,10.93],[44.52,11.23]]],
+['Rome','Naples','A1',[[41.89,12.62],[41.83,12.73],[41.78,12.98],[41.61,13.32],[41.46,13.81],[41.28,14.05],[41.07,14.31],[40.91,14.33]]]
+)
+
+;linkAreas.push(...Array(43).fill("Europe"),...Array(0).fill("Asia"))
+
+// Approximate road waypoints for virtual journeys. Named endpoints join the shared graph.
+links.push(
+['Tokyo','Yokohama','Route 1',[[35.66,139.75],[35.62,139.72],[35.57,139.7],[35.54,139.69],[35.53,139.69],[35.49,139.66],[35.46,139.63]]],
+['Osaka','Kobe','Route 2',[[34.7,135.47],[34.72,135.43],[34.73,135.4],[34.74,135.34],[34.73,135.3],[34.72,135.27],[34.7,135.22]]],
+['Kyoto','Nagoya','Route 1 / Route 8 / Route 21 / Route 22',[[34.99,135.81],[35,135.87],[35.02,135.96],[35.07,136.04],[35.15,136.18],[35.26,136.26],[35.32,136.3],[35.36,136.47],[35.36,136.62],[35.38,136.76],[35.31,136.81],[35.24,136.85]]],
+['Seoul','Incheon','Gyeongin-ro',[[37.55,126.97],[37.52,126.94],[37.51,126.91],[37.49,126.87],[37.48,126.78],[37.48,126.72]]],
+['Shanghai','Nanjing','G2 / G42',[[31.25,121.36],[31.29,121.17],[31.35,120.96],[31.35,120.65],[31.48,120.48],[31.62,120.33],[31.82,119.99],[31.92,119.61],[31.95,119.35],[32.04,119.06],[32.05,118.88]]],
+['Shanghai','Hangzhou','G60',[[31.18,121.4],[31.12,121.35],[31.02,121.22],[30.89,121.03],[30.73,120.8],[30.65,120.69],[30.49,120.46],[30.35,120.32],[30.31,120.21]]],
+['Beijing','Nanjing','G2 / G3 / G36',[[39.78,116.56],[39.51,116.83],[39.16,116.91],[38.32,116.8],[37.44,116.34],[36.72,116.92],[36.62,116.91],[36.17,117.1],[35.59,116.98],[34.81,117.24],[34.19,117.26],[33.64,117.05],[32.95,117.25],[32.4,118.31],[32.17,118.69],[32.13,118.73],[32.1,118.75]]],
+['Guangzhou','Shenzhen','G4',[[23.13,113.39],[23.13,113.54],[23.1,113.59],[23.04,113.65],[22.95,113.69],[22.83,113.71],[22.79,113.8],[22.67,113.84],[22.56,113.93],[22.54,114.01]]],
+['Delhi','Jaipur','NH 48',[[28.55,77.12],[28.47,77.04],[28.36,76.94],[28.2,76.81],[27.99,76.4],[27.7,76.21],[27.43,76.01],[27.12,75.96],[26.99,75.87]]],
+['Agra','Jaipur','NH 21',[[27.17,77.95],[27.1,77.67],[27.19,77.49],[27.03,77.04],[26.91,76.57],[26.87,76.33],[26.88,76.05]]],
+['Jaipur','Ahmedabad','NH 48 / NH 27',[[26.84,75.67],[26.58,74.86],[26.42,74.68],[25.74,74.63],[24.9,74.63],[24.56,73.72],[24.69,73.3],[24.58,72.78],[24.18,72.42],[23.6,72.38],[23.15,72.58]]],
+['Ahmedabad','Mumbai','NH 48',[[22.96,72.62],[22.69,72.9],[22.35,73.18],[21.73,73.01],[21.69,73.01],[21.19,72.97],[20.94,72.96],[20.37,72.92],[19.92,72.92],[19.41,72.88],[19.31,72.87],[19.29,72.86],[19.24,72.87],[19.1,72.85]]],
+['Agra','Varanasi','NH 19',[[27.16,78.08],[27.15,78.4],[26.79,79.04],[26.47,80.23],[26.4,80.35],[25.94,80.82],[25.57,81.63],[25.55,81.94],[25.53,82],[25.29,82.57],[25.28,82.93]]],
+['Bengaluru','Hyderabad','NH 44',[[13.08,77.59],[13.24,77.71],[13.77,77.76],[14.68,77.56],[15.83,78.02],[15.87,78.02],[16.23,77.89],[16.76,78.14],[17.24,78.42]]],
+['Bengaluru','Chennai','NH 44 / NH 48',[[12.85,77.67],[12.73,77.83],[12.53,78.21],[12.68,78.62],[12.92,79.13],[12.94,79.34],[12.98,79.94],[13.05,80.16]]],
+['Hyderabad','Pune','NH 65',[[17.49,78.32],[17.59,77.97],[17.68,77.61],[17.79,76.92],[17.66,75.9],[17.97,75.03],[18.29,74.65],[18.48,74.02]]],
+['Colombo','Kandy','A1',[[6.96,79.88],[7.01,79.95],[7.1,80.04],[7.18,80.15],[7.25,80.35],[7.25,80.45],[7.25,80.57]]],
+['Dhaka','Chattogram','N1',[[23.71,90.43],[23.68,90.51],[23.61,90.61],[23.6,90.63],[23.53,90.71],[23.53,90.73],[23.46,91.13],[23.02,91.39],[22.62,91.65],[22.42,91.76]]],
+['Bangkok','Chiang Mai','Highways 32, 1 and 11',[[13.96,100.62],[14.35,100.61],[14.59,100.48],[15.19,100.14],[15.68,100.11],[15.71,100.12],[16.48,99.52],[16.88,99.13],[17.64,99.22],[18.27,99.48],[18.48,99.25],[18.58,99.05],[18.75,99.02]]],
+['Phnom Penh','Siem Reap','National Road 6',[[11.58,104.92],[11.59,104.93],[11.82,105.04],[11.99,105.45],[12.06,105.46],[12.72,104.89],[13.1,104.22],[13.34,103.97]]],
+['Jakarta','Bandung','Jakarta-Cikampek / Cipularang', [[-6.24,106.88],[-6.26,107],[-6.3,107.16],[-6.37,107.36],[-6.44,107.47],[-6.56,107.44],[-6.72,107.43],[-6.84,107.47],[-6.9,107.56]]],
+['Kuala Lumpur','Johor Bahru','E2',[[3.06,101.7],[2.95,101.74],[2.72,101.93],[2.45,102.18],[2.3,102.38],[2.14,102.66],[1.98,102.98],[1.83,103.3],[1.61,103.61],[1.53,103.71]]],
+['Dubai','Sharjah','E11',[[25.23,55.29],[25.24,55.33],[25.25,55.34],[25.28,55.36],[25.31,55.38],[25.34,55.4]]],
+['Jebel Ali','Abu Dhabi','E11 / E10',[[24.94,55.03],[24.87,54.95],[24.78,54.88],[24.68,54.79],[24.53,54.68],[24.42,54.56],[24.42,54.49],[24.43,54.47],[24.45,54.42]]],
+['Jeddah','Medina','Highway 15',[[21.59,39.22],[21.84,39.14],[22.19,39.14],[22.85,39.1],[23.12,39.34],[23.6,39.55],[24.25,39.6]]],
+['Riyadh','Medina','Highway 65 / Highway 60',[[24.88,46.61],[25.82,45.39],[26.24,44.69],[26.31,43.96],[26.09,43.57],[25.86,42.94],[25.42,42.11],[24.99,41.2],[24.58,40.39],[24.5,39.76]]],
+['Canberra','Penrith','M23 / M31 / M7', [[-35.22,149.16],[-35.13,149.27],[-35.05,149.38],[-34.8,149.61],[-34.76,149.74],[-34.57,150.08],[-34.43,150.41],[-34.23,150.63],[-33.97,150.87],[-33.81,150.86],[-33.78,150.7]]],
+['Canberra','Melbourne','A25 / M31', [[-35.2,149.1],[-35.05,149.02],[-34.8,148.96],[-34.78,148.64],[-35.21,148.11],[-35.72,147.31],[-36.08,146.91],[-36.12,146.89],[-36.38,146.32],[-37.03,145.13],[-37.66,144.96]]],
+['Melbourne','Adelaide','Western Highway / Dukes Highway / Old Mount Barker Road', [[-37.79,144.8],[-37.68,144.43],[-37.54,143.84],[-37.28,142.93],[-36.72,142.2],[-36.32,141.65],[-36.1,140.35],[-35.32,139.85],[-35.14,139.34],[-35.14,139.31],[-35.06,138.84],[-35,138.71],[-34.97,138.65]]],
+['Brisbane','Gold Coast','M1 / Smith Street', [[-27.49,153.03],[-27.56,153.07],[-27.68,153.19],[-27.71,153.21],[-27.85,153.31],[-27.96,153.36],[-27.96,153.41],[-27.99,153.42],[-28,153.42]]],
+['Twizel','Christchurch','SH 8 / SH 79 / SH 1', [[-44.18,170.1],[-44.08,170.17],[-44.01,170.48],[-43.98,170.69],[-44.1,170.83],[-43.99,171.24],[-44.01,171.37],[-43.92,171.57],[-43.9,171.59],[-43.85,171.75],[-43.77,172.01],[-43.75,172.03],[-43.65,172.32],[-43.54,172.58]]],
+['Twizel','Queenstown','SH 8 / SH 6', [[-44.34,170.03],[-44.49,169.97],[-44.62,169.85],[-44.73,169.69],[-44.94,169.36],[-45.03,169.23],[-45.05,169.21],[-45.04,169.15],[-45.04,169.01],[-44.99,168.93],[-44.98,168.81],[-45.01,168.75],[-45.02,168.71]]]
+)
+
+;linkAreas.push(...Array(26).fill("Asia"),...Array(6).fill("Oceania"))
+
+// Simplified game corridors. Intermediate towns guide each line without creating new junctions.
+links.push(
+ ['Marrakech','Casablanca','Marrakech–Casablanca motorway',[[31.7,-8.02],[31.82,-8.05],[32.08,-7.97],[32.23,-7.95],[32.48,-7.94],[32.8,-7.66],[33.01,-7.63],[33.27,-7.6],[33.46,-7.61]]],
+ ['Casablanca','Rabat','Atlantic motorway',[[33.58,-7.52],[33.66,-7.36],[33.71,-7.29],[33.79,-7.17],[33.89,-7.04],[33.94,-6.91],[33.98,-6.86]]],
+ ['Rabat','Fez','A2',[[33.97,-6.8],[33.98,-6.65],[33.89,-6.33],[33.84,-6.1],[33.84,-5.75],[33.84,-5.55],[33.9,-5.26],[33.98,-5.05]]],
+ ['Cairo','Giza','Qasr El Nil Bridge / Giza Road',[[30.044,31.235],[30.044,31.231],[30.044,31.227],[30.043,31.224],[30.042,31.22],[30.034,31.217],[30.025,31.213]]],
+ ['Giza','Alexandria','Cairo–Alexandria Desert Road',[[30.012,31.16],[30.018,31.11],[30.072,31.025],[30.22,30.87],[30.4,30.58],[30.55,30.21],[30.78,30.01],[30.98,29.84],[31.08,29.87],[31.14,29.9],[31.18,29.91]]],
+ ['Nairobi','Arusha','Namanga Road', [[-1.33,36.87],[-1.47,36.96],[-1.56,36.96],[-1.85,36.78],[-2.21,36.79],[-2.55,36.79],[-2.88,36.69],[-3.16,36.7],[-3.34,36.67]]],
+ ['Nairobi','Mombasa','Mombasa Road / Makupa Bridge', [[-1.33,36.87],[-1.47,36.96],[-1.53,37.06],[-1.74,37.37],[-1.89,37.59],[-2.04,37.72],[-2.41,37.97],[-2.69,38.16],[-2.99,38.47],[-3.39,38.57],[-3.67,38.93],[-3.97,39.47],[-4.02,39.59],[-4.02,39.63],[-4.021,39.645],[-4.023,39.654],[-4.03,39.663]]],
+ ['Johannesburg','Pretoria','M1 / N1', [[-26.16,28.04],[-26.09,28.07],[-26.04,28.09],[-25.99,28.11],[-25.9,28.16],[-25.86,28.18],[-25.8,28.19]]],
+ ['Johannesburg','Durban','N3',[[-26.25,28.13],[-26.49,28.36],[-26.66,28.58],[-27.03,28.6],[-27.28,28.49],[-28.23,29.11],[-28.41,29.38],[-28.72,29.72],[-29.02,29.85],[-29.47,30.19],[-29.61,30.4],[-29.79,30.76],[-29.83,30.88]]],
+ ['Pretoria','Gaborone','N4 / R49 / A1',[[-25.74,28.05],[-25.69,27.86],[-25.67,27.47],[-25.68,27.24],[-25.65,26.69],[-25.55,26.08],[-25.29,25.77],[-25.23,25.68],[-25.03,25.74],[-24.87,25.83]]],
+ ['Gaborone','Francistown','A1',[[-24.57,25.96],[-24.42,26.14],[-23.11,26.84],[-22.56,27.13],[-22.01,27.33],[-21.48,27.47]]],
+ ['Francistown','Bulawayo','A1 / Plumtree Road',[[-21.09,27.54],[-20.99,27.62],[-20.65,27.74],[-20.48,27.81],[-20.32,28.21],[-20.22,28.44]]],
+ ['Bulawayo','Harare','A5',[[-20.04,28.69],[-19.78,29.19],[-19.45,29.82],[-18.93,29.82],[-18.34,29.92],[-18.14,30.14],[-18.13,30.68],[-17.94,30.97]]],
+ ['Bulawayo','Vic Falls Airport','A8',[[-20.04,28.51],[-19.75,28.24],[-19.28,28.07],[-18.75,27.81],[-18.64,27.06],[-18.36,26.49],[-18.15,25.98]]],
+ ['Victoria Falls','Livingstone','Victoria Falls Bridge',[[-17.928,25.85],[-17.929,25.856],[-17.928,25.859],[-17.927,25.86],[-17.9,25.856],[-17.87,25.85]]],
+ ['Livingstone','Lusaka','T1 / T2',[[-17.72,25.95],[-17.36,26.48],[-16.81,26.98],[-16.54,27.36],[-16.28,27.48],[-15.86,27.77],[-15.85,28.25],[-15.76,28.18],[-15.57,28.24]]],
+ ['Buenos Aires','Rosario','RN9',[[-34.56,-58.43],[-34.49,-58.52],[-34.44,-58.68],[-34.35,-58.79],[-34.17,-58.96],[-34.1,-59.06],[-33.85,-59.56],[-33.76,-59.77],[-33.52,-60.08],[-33.35,-60.27],[-33.23,-60.34],[-33.07,-60.56],[-32.98,-60.65]]],
+ ['Rosario','Córdoba','RN9',[[-32.95,-60.75],[-32.86,-61.16],[-32.79,-61.39],[-32.72,-61.8],[-32.66,-62.1],[-32.61,-62.69],[-32.39,-63.22],[-31.97,-63.81],[-31.67,-63.92],[-31.49,-64.11]]],
+ ['Pilar','Mendoza','RP28 / RN7',[[-34.57,-59.03],[-34.57,-59.13],[-34.47,-59.45],[-34.36,-60.02],[-34.59,-60.95],[-34.87,-61.53],[-34.68,-62.46],[-34.38,-63.92],[-33.69,-65.47],[-33.3,-66.34],[-33.39,-67.58],[-33.08,-68.47],[-32.98,-68.78]]],
+ ['Córdoba','Mendoza','RN36 / RN8 / RN7',[[-31.65,-64.36],[-32.18,-64.11],[-32.58,-64.15],[-33.12,-64.35],[-33.6,-65.32],[-33.69,-65.47],[-33.3,-66.34],[-33.39,-67.58],[-33.08,-68.47],[-32.98,-68.78]]],
+ ['Montevideo','Salto','Ruta 1 / Ruta 3',[[-34.85,-56.25],[-34.78,-56.39],[-34.63,-56.62],[-34.34,-56.71],[-33.74,-56.79],[-33.54,-56.89],[-33.13,-57.06],[-32.68,-57.63],[-32.32,-58.04],[-31.93,-57.94],[-31.47,-57.91]]],
+ ['Asunción','Ciudad del Este','PY02',[[-25.32,-57.52],[-25.35,-57.42],[-25.38,-57.14],[-25.41,-56.87],[-25.45,-56.44],[-25.47,-56.01],[-25.43,-55.55],[-25.48,-54.98],[-25.5,-54.77]]],
+ ['Curitiba','Ciudad del Este','BR-277 / Friendship Bridge',[[-25.46,-49.36],[-25.47,-49.53],[-25.45,-50.18],[-25.47,-50.65],[-25.39,-51.47],[-25.41,-52.41],[-25.13,-52.99],[-24.96,-53.46],[-25.24,-54.25],[-25.46,-54.52],[-25.485,-54.59],[-25.509,-54.596],[-25.51,-54.601],[-25.51,-54.606]]],
+ ['Buin','Concepción','Ruta 5 / Ruta 152',[[-33.98,-70.71],[-34.17,-70.77],[-34.59,-70.98],[-34.98,-71.21],[-35.42,-71.64],[-35.87,-71.65],[-36.13,-71.82],[-36.6,-72.14],[-36.66,-72.39],[-36.73,-72.74],[-36.79,-72.98]]]
+)
+
+
+;linkAreas.push(...Array(16).fill("Africa"),...Array(8).fill("South America"))
+
+links.push(
+ ['Kyoto','Osaka','Route 1',[[34.95,135.75],[34.89,135.71],[34.82,135.66],[34.77,135.61],[34.73,135.57]]],
+ ['Prague','Dresden','D8 / B170 via Teplice',[[50.17,14.46],[50.38,14.22],[50.51,14.04],[50.64,13.82],[50.73,13.79],[50.77,13.76],[50.85,13.67],[50.98,13.72]]],
+ ['Rome','Florence','A1 via Orvieto',[[42.05,12.53],[42.22,12.56],[42.45,12.4],[42.72,12.14],[42.95,11.97],[43.2,11.8],[43.46,11.75],[43.68,11.48]]],
+ ['Seoul','Daegu','Gyeongbu Expressway',[[37.4,127.09],[37.24,127.1],[36.82,127.16],[36.62,127.44],[36.37,127.44],[36.2,127.71],[36.13,128.12],[36.1,128.36],[35.93,128.53]]],
+ ['Daegu','Busan','Gyeongbu via Gyeongju',[[35.9,128.72],[35.94,128.94],[35.83,129.2],[35.55,129.12],[35.34,129.04],[35.24,129.1]]],
+ ['São Paulo','Curitiba','BR-116', [[-23.61,-46.77],[-23.93,-47.07],[-24.32,-47.63],[-24.49,-47.84],[-24.73,-48.12],[-25.02,-48.92],[-25.29,-49.06]]],
+ ['São Paulo','Nova Iguaçu','BR-116 via the Paraíba Valley',[[-23.47,-46.51],[-23.39,-46.23],[-23.22,-45.91],[-23.04,-45.56],[-22.81,-45.2],[-22.58,-44.97],[-22.47,-44.45],[-22.54,-44.11],[-22.68,-43.84]]]
+)
+linkAreas.push('Asia','Europe','Europe','Asia','Asia','South America','South America')
+graph=null
+
+function displayRoutes(){
+ const filter=$('#continent').value,search=normalizeCity($('#routeSearch').value)
+ const entries=corridors.map(([a,b],i)=>{
+  const id=i===0?3:i===1?5:i+7
+  return {a,b,id,area:region(id),title:cards[id][0]}
+ })
+ for(const [i,[start,end,title]] of links.entries()){
+  const a=cities.find(p=>p.name===start),b=cities.find(p=>p.name===end)
+  if(a&&b)entries.push({a,b,title,area:linkAreas[i]})
  }
- $('#continent').onchange=list;list()
+ const shown=entries.filter(t=>(filter==='All continents'||t.area===filter)&&normalizeCity([t.a.name,t.b.name,t.title,t.a.country,t.b.country].join(' ')).includes(search))
+ for(const t of shown)t.d=road(offline(t.a,t.b)).length
+ shown.sort((x,y)=>x.d-y.d)
+ $('#tripCount').textContent=shown.length+' featured routes · Estimated distances. Choose connected cities for more combinations.'
+ const list=$('#routesList')
+ list.replaceChildren()
+ for(const {a,b,id,title,d} of shown){
+  const tile=document.createElement('button')
+  tile.className='tripTile'
+  tile.innerHTML=(id!==undefined?art(id):'<span class="highwayIcon">'+icon('Journeys',24)+'</span>')+'<span>'+a.name+' → '+b.name+'<small>'+title+' · '+km(d)+'</small></span>'
+  tile.onclick=()=>{draft={a,b};planner(true)}
+  list.append(tile)
+ }
+ if(!shown.length)list.textContent='No matches. Try another city or choose Plan by city.'
+}
+
+function browseTrips(){
+ modal('Choose a route',`<div class="routeFilters"><select aria-label="Continent" id="continent"><option>All continents</option>${['Africa','Antarctica','Asia','Europe','North America','Oceania','South America'].map(r=>'<option>'+r+'</option>').join('')}</select><button class="soft" onclick="planner()">Plan by city</button></div><button id="offlinePicker" class="soft" onclick="offlinePicker(g.a)">Choose connected cities offline</button><input type="search" id="routeSearch" aria-label="Find a road route" placeholder="Search cities, landmarks or highways"><p id="tripCount"></p><div id="routesList"></div>`)
+ dlg.classList.add('wide')
+ $('#routeSearch').oninput=displayRoutes
+ $('#continent').onchange=()=>{dlg.scrollTop=0;displayRoutes()};displayRoutes()
 }
 if(location.hash==='#routes')browseTrips()
 window.addEventListener('hashchange',()=>{if(location.hash==='#routes')browseTrips()})
