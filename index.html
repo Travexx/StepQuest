@@ -87,9 +87,18 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
 .estimateOption input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:#09856e}
 .estimateOption small{margin-top:5px;font-weight:500}
 .longTrips{display:flex;align-items:center;gap:10px;color:#126955;background:#e5f5f2;padding:12px;border-radius:14px;cursor:pointer}.longTrips input{width:20px;height:20px;margin:0;accent-color:#09856e}#routesList .flags{color:#417063;font-weight:500;line-height:1.4}
-</style>
+
+ .card.player{pointer-events:auto;cursor:pointer}.card.player:hover,.card.player:focus-visible{outline:3px solid #28ac98}
+ .player h2:after{content:' ›';color:#08776c}
+ .xpSummary{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px;padding:14px 16px;background:#fff4d8;border-radius:16px;margin:14px 0}
+ .xpSummary small{display:block;font-size:12px;margin-top:4px;color:#594a36}.xpSummary i{background:#f3ac2c}
+ .xpTabs{display:flex;gap:4px;padding:4px;background:#edf3f2;border-radius:14px;margin-bottom:16px}
+ .xpTabs button{flex:1;font-size:14px;padding:10px 0;white-space:nowrap;color:#31514f}
+ .xpTabs button[aria-pressed=true]{background:#087967;color:white;border-radius:11px}
+ @media(max-width:520px){.xpTabs button{font-size:12px;letter-spacing:-.3px}.xpTabs{gap:1px}.xpSummary{padding:10px;font-size:14px}.xpSummary small{font-size:11px}}
+ </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
-<main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
+<main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player" tabindex="0" role="button" aria-label="Explorer progress" onclick="xpPanel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();xpPanel()}"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
 <dialog></dialog>
 <script>
 const $=s=>document.querySelector(s),dlg=$('dialog'),canvas=$('canvas'),ctx=canvas.getContext('2d')
@@ -1044,12 +1053,12 @@ function closePicker(){
  ['scope','Binoculars',90,5,'Collect postcards farther from your route on future walks.',n=>(25+n*5)+' km radius'],
  ['pack','Day pack',150,5,'Get a coin bonus when you reach your step goal, once per date.',n=>'+'+n*25+' coins / goal']
 ]
-const rank=k=>g[k]||0,scanKm=()=>25+rank('scope')*5
+const rank=k=>g[k]||0,scanKm=()=>25+rank('scope')*5+2*skillRank('scope')
 function creditGear(days,n){
- const hundredths=(g.coinPart||0)+n*rank('purse')*20
- const tenths=(g.xpPart||0)+n*rank('journal')
- let extra=Math.floor(hundredths/10000),extraXP=Math.floor(tenths/10)
- g.coinPart=hundredths%10000;g.xpPart=tenths%10
+ const hundredths=(g.coinPart||0)+n*(rank('purse')*20+10*skillRank('coins'))
+ const hundredXP=10*(g.xpPart||0)+(g.xpRemainder||0)+n*(10*(rank('journal')+skillRank('xp'))+prestigeRate())
+ let extra=Math.floor(hundredths/10000),extraXP=Math.floor(hundredXP/100)
+ g.coinPart=hundredths%10000;g.xpPart=0;g.xpRemainder=hundredXP%100
  if(rank('pack')){
  const paid=g.goalPaid??={}
  for(const [date,value] of Object.entries(days)){
@@ -1068,7 +1077,7 @@ function upgrades(selected=-1){
  return `<section class="gearItem ${i===selected?'bought':''}"><div class="gearTop"><div class="gearArt" style="background-position:${i%3*50}% ${i<3?0:100}%"></div><div><h3>${name}</h3><small>Level ${n}${cap===Infinity?'':' / '+cap}</small></div></div><p>${desc}</p><div class="now">${show(n)}</div><div class="next">${maxed?'Fully upgraded':'Next level · '+show(n+1)}</div>
  <button class="purchase" id="${i?'buy-'+key:'buy'}" ${maxed||short>0?'disabled':''} onclick="buyGear(${i})">${maxed?'Max level':coin+' Upgrade · '+fmt(price)}</button>
  <small role="status">${i===selected?'Upgraded to level '+n+'!':!maxed&&short>0?fmt(short)+' more coins needed':''}</small></section>`
- }).join('')}</div><p>Base rewards are 1 coin per 100 steps and 1 XP per step. Each 10,000 XP earns a level.</p>`)
+ }).join('')}</div><p>Base rewards are 1 coin per 100 steps and 1 XP per step. Each 10,000 XP earns a level.</p><button class="soft" onclick="xpPanel()">Explorer progress · Skills and rewards</button>`)
  dlg.classList.add('wide');dlg.scrollTop=y
 }
 function buyGear(i){
@@ -1138,7 +1147,7 @@ let galleryRegion='All',galleryQuery='',galleryScroll=0
 function gallery(back=false){
  if(!back){galleryRegion='All';galleryQuery='';galleryScroll=0}
  const count=Object.keys(album()).length
- modal('Postcard gallery',`<div class="row albumInfo"><b>${count} of ${cards.length} collected</b><span class="green">+${fmt(g.bonus||0)} bonus XP</span></div>${bar(count/cards.length)}
+ modal('Postcard gallery',`<div class="row albumInfo"><b>${count} of ${cards.length} collected</b><span class="green">+${fmt(count*250)} bonus XP</span></div>${bar(count/cards.length)}
  <p>Pass within ${scanKm()} km of a landmark to earn its postcard and 250 XP. Select a card to plan a trip.</p>
  <div class="albumTools"><input type="search" id="cardSearch" placeholder="Landmark or country" aria-label="Search postcards"><select id="area" aria-label="Filter postcards">${['All','On this route','Collected','Uncollected','Africa','Antarctica','Asia','Europe','North America','Oceania','South America','Milestones'].map(r=>'<option>'+r+'</option>').join('')}</select></div>
  <small id="matches" role="status"></small><div class="albumGrid"></div>`)
@@ -1201,7 +1210,7 @@ function endWalk(announce=true){
  const {found,bonus,checkpoints}=w.rewards
  let box=$('#reward'),id=found.at(-1)
  box.innerHTML=(found.length?art(id):'')+'<span><b>'+(found.length?cards[id][0]+(found.length>1?' +'+(found.length-1)+' more':' unlocked!'):w.to>=route.length?'Journey complete!':w.message)+'</b><small>'+(found.length?w.message+' · ':'')+(bonus?'+'+fmt(bonus)+' bonus XP':'+'+fmt(w.n)+' XP')+(w.rewards.extraCoins?' · +'+fmt(w.rewards.extraCoins)+' perk coins':'')+(w.levelUp?' · Level '+level():'')+'</small></span><strong>›</strong>'
- box.onclick=()=>{box.hidden=true;found.length===1?postcard(id):gallery()}
+ box.onclick=()=>{box.hidden=true;found.length===1?postcard(id):w.levelUp?xpPanel():found.length?gallery():xpPanel('bonus')}
  box.hidden=false;clearTimeout(rewardTimer);rewardTimer=setTimeout(()=>box.hidden=true,7500)
 }
 function stroll(from,to,n,rewards,before){
@@ -1230,8 +1239,314 @@ function stroll(from,to,n,rewards,before){
  }
  walkFrame=requestAnimationFrame(frame)
 }
+</script><script>const xskPaths=[
+ ['Explorer','🧭','#086c5e','#e2f6ee',
+   ['speed','Trailblazer',20,2,'% travel speed'],['scope','Eagle eye',15,2,' km postcard radius']],
+ ['Treasure hunter','🪙','#8c530b','#fff2d3',
+   ['coins','Prospector',20,1,' coins / 1,000 steps'],['xp','Ancient lore',10,10,'% base step XP']],
+ ['Companion','🐾','#61489d','#f1eaff',
+   ['daily','Cat nap',20,50,' XP / daily goal'],['bond','Bond bonus',15,5,' coins / daily goal']]
+]
+const xskNodes=xskPaths.flatMap(path=>path.slice(4))
+function skillRank(key){
+ const n=g.skills?.[key]
+ return Number.isInteger(n)&&n>0?Math.min(n,xskNodes.find(node=>node[0]===key)?.[2]||0):0
+}
+function skillReset(){g.skills={};mappedPath=null}
+function xskPoints(){return Math.max(0,level()-1-xskNodes.reduce((sum,[key])=>sum+skillRank(key),0))}
+function xskAllowed(i,d){
+ const [key,,cap]=xskNodes[i],n=skillRank(key)
+ if(g.demo)return false
+ if(d===1)return n<cap&&xskPoints()>0&&(i%2===0||skillRank(xskNodes[i-1][0])>0)
+ return d===-1&&n>0&&(i%2!==0||n>1||!skillRank(xskNodes[i+1][0]))
+}
+function xskChange(i,d){
+ if(!xskAllowed(i,d))return
+ const top=dlg.scrollTop,key=xskNodes[i][0]
+ g.skills??={}
+ g.skills[key]=skillRank(key)+d
+ if(key==='scope')mappedPath=null
+ save()
+ xpPanel('skills')
+ dlg.scrollTop=top
+}
+function skillView(){
+ const pts=xskPoints()
+ return `<style>
+ .xskTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .xskTop b{background:#126656;color:white;padding:7px 12px;border-radius:20px}
+ .xskGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(198px,100%),1fr));gap:10px}
+ .xskPath{background:var(--xskBg);padding:12px;border-radius:20px;color:var(--xskInk);text-align:center}
+ .xskPath h3{font-size:16px;margin:0 0 10px}
+ .xskNode{background:#ffffffed;border-radius:14px;padding:10px 6px;font-size:15px}
+ .xskNode small{display:block;font-size:13px;line-height:1.4;margin:4px 0}
+ .xskLink{height:18px;width:4px;margin:auto;background:currentColor}
+ .xskRanks{display:flex;align-items:center;justify-content:space-evenly;gap:3px;margin-top:6px;font-size:14px}
+ .xskRanks button{width:42px;height:42px;background:var(--xskBg);font-size:20px}
+ .xskRanks button:last-child{background:var(--xskInk);color:white}
+ .xskRanks button:disabled{opacity:.36}
+ </style>
+ <div class="xskTop"><b role="status">${pts} point${pts===1?'':'s'} available</b><small>1 point per level after level 1</small></div>
+ <p>${g.demo?'Preview only. Log your own steps to start earning skill points.':'Spend one point on the first skill to unlock the next in its path. Use − to return a point for free.'}</p>
+ <div class="xskGrid">${xskPaths.map(([title,emoji,ink,bg,...nodes],path)=>
+ `<div class="xskPath" style="--xskInk:${ink};--xskBg:${bg}"><h3>${emoji} ${title}</h3>${nodes.map(([key,name,cap,step,unit],tier)=>{
+ const i=path*2+tier,n=skillRank(key),locked=tier&&!skillRank(nodes[0][0])
+ const amount=k=>'+'+step*k+(key==='coins'&&k===1?unit.replace('coins','coin'):unit)
+ return `<div class="xskNode"><strong>${name}</strong><small>${n?amount(n):amount(1)+' per rank'}</small>
+ <div class="xskRanks"><button aria-label="Refund one rank of ${name}" onclick="xskChange(${i},-1)" ${xskAllowed(i,-1)?'':'disabled'}>−</button><b>${n} / ${cap}</b><button aria-label="Upgrade ${name}" onclick="xskChange(${i},1)" ${xskAllowed(i,1)?'':'disabled'}>+</button></div>
+ <small>${locked?'Requires '+nodes[0][1]+' 1':n===cap?'Fully trained':n?'Next · '+amount(n+1):'Untrained'}</small></div>`
+ }).join('<div class="xskLink"></div>')}</div>`).join('')}</div>
+ <p>Skills apply to future steps. Your cat earns bonuses once per daily goal. Refund the lower skill first to remove the last rank above it.</p>`
+}
+</script><script>// Outfit palettes follow the original SVG's cap, brim, pack, pocket, scarf and fur.
+const xmWardrobe=[
+ [1,'Rookie','Starter pack','3aad93 5bd7ad b56838 ee9949 f14c40','ffdf97'],
+ [5,'Wanderer','Berry cap','c64973 ff89a2 664566 b489ce 479ed7','ffe2e9'],
+ [10,'Pathfinder','River scout','3176ba 67cdf4 27598c 7fc6ed ff9d44','c9f1ff'],
+ [25,'Explorer','Snow leopard','6578bd 95a2ef 4478a3 80cbea b0528d d8e2eb edf6ff cfdeeb e6eef8 889ab2','e1e9ff'],
+ [50,'Adventurer','Golden backpack','bd7615 ffc43c e9a414 ffe476 ae3733','fff1ad'],
+ [75,'Trailblazer','Forest ranger','22654e 70c681 763c27 d4934a ffdf6d','cff1cf'],
+ [100,'World Traveler','Midnight lynx','6c4999 c1a2f8 724291 cf79db 75ffe3 63668e 7a7ea8 777aa6 63668e 443c67','dad5ff'],
+ [250,'Globe Trotter','Aurora suit','178682 50e5c3 5c3ca6 ae90ee f281d0 96d1d3 b0e9db 9fdcd7 a3d7db 346190','b4f7ef'],
+ [500,'Living Legend','Celestial cat','c48720 ffea81 b36627 fed468 83f8fa 7864cb 987fea 7e6dd0 9a88ed 42357b','ebdeff']
+]
+const xmFills='3aad93 5bd7ad b56838 ee9949 f14c40 f79934 ffa442 f99835 ffb450 da6d21'.split(' ')
+function mileRank(){
+ return xmWardrobe.filter(row=>row[0]<=peakLevel()).pop()?.[1]||'Rookie'
+}
+function xmEquipped(){
+ return xmWardrobe.find(row=>row[0]===g.mileOutfit&&row[0]<=peakLevel())||xmWardrobe[0]
+}
+function applyMiles(){
+ let style=document.getElementById('xmOutfit')
+ if(!style){style=document.createElement('style');style.id='xmOutfit';document.head.append(style)}
+ const [id,,,palette,bg]=xmEquipped()
+ if(style.dataset.outfit===String(id))return
+ style.dataset.outfit=id
+ style.textContent=id===1?'':'.player .portrait{background:#'+bg+';border-color:#'+palette.slice(0,6)+'}'+palette.split(' ').map((color,i)=>{
+   const attr=i===9?'stroke':'fill'
+   return ':is(.player .portrait,#trailCat) ['+attr+'="#'+xmFills[i]+'"]{'+attr+':#'+color+'}'
+ }).join('')
+}
+function xmWear(id){
+ if(g.demo||!xmWardrobe.some(row=>row[0]===id&&id<=peakLevel()))return
+ const y=dlg.scrollTop
+ g.mileOutfit=id
+ save()
+ xpPanel('miles')
+ dlg.scrollTop=y
+}
+function mileView(){
+ const peak=peakLevel(),next=xmWardrobe.find(row=>row[0]>peak),current=xmEquipped()[0]
+ return `<style>
+ .xmLead{margin:14px 0 10px;padding:13px 15px;border-radius:16px;background:#e1f7ee;color:#106352;font-size:15px}
+ .xmLead small,.xmItem small{display:block;font-size:12px;line-height:1.4;margin-top:3px}
+ .xmItem{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border:1px solid #e3ebea;border-radius:15px;margin:7px 0;background:white;font-size:14px}
+ .xmItem.xmActive{border-color:#62c8aa;background:#f6fffa}
+ .xmItem svg{width:100%;height:auto}
+ .xmItem .xmIcon{border-radius:50%;padding:3px}
+ .xmItem button,.xmState{padding:9px 8px;font-size:12px;border-radius:11px}
+ .xmItem button{color:white;background:#087b67;min-height:40px}
+ .xmState{color:#526981;background:#edf2f5}
+ .xmActive .xmState{color:#07634e;background:#d6f7ea}
+ @media(max-width:380px){.xmItem{grid-template-columns:36px minmax(0,1fr) auto;gap:6px;font-size:13px}.xmState{padding:8px 5px}}
+ </style>
+ <div class="xmLead">${mileRank()} · Best level ${peak}<small>${next?'Next up at level '+next[0]+' · '+next[2]:'All nine outfits unlocked'}</small></div>
+ <p>Ranks and outfits stay unlocked after prestige. Outfits change your portrait and resting cat on the globe.${g.demo?' Log your own steps to start unlocking outfits.':''}</p>
+ ${xmWardrobe.map(([id,title,name,colors,bg])=>{
+ const palette=colors.split(' '),active=id===current
+ const preview=catSvg.replace(/#([0-9a-f]{6})/gi,(token,hex)=>palette[xmFills.indexOf(hex)]?'#'+palette[xmFills.indexOf(hex)]:token)
+ const action=id>peak?'Lv. '+id:active?'Worn':g.demo?'Preview':''
+ return `<div class="xmItem${active?' xmActive':''}"><div aria-hidden="true" class="xmIcon" style="background:#${bg}">${preview}</div><div><b>${name}</b><small>${title} · Lv. ${id}</small></div>${action?'<span class="xmState">'+action+'</span>':'<button aria-label="Wear '+name+'" onclick="xmWear('+id+')">Wear</button>'}</div>`
+ }).join('')}`
+}
+</script><script>const xisPhases=[[1,'Campsite'],[10,'Woodland cabin'],[25,'Garden & fishing pond'],[50,'Lighthouse & dock'],[100,'Travel museum'],[200,'Island village']]
+function xisScene(n){
+ const tree=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><ellipse rx="24" ry="6" fill="#78b868" stroke="none"/><path fill="#bc7846" d="M-4 0v-30h9V0Z"/><path fill="#248c77" d="M0-73 -24-17Q0-7 24-17Z"/><path fill="#46b48a" d="M0-82 -19-37Q0-28 19-37Z"/><path fill="#91d570" d="M0-85 -14-54Q0-48 14-54Z"/></g>`
+ const house=(x,y,k,color)=>`<g transform="translate(${x} ${y}) scale(${k})"><ellipse rx="72" ry="12" fill="#78b868" stroke="none"/><path fill="#d58a4b" d="M-55-45H53V0H-55Z"/><path fill="#ffcb76" d="M-55 0V-47L-12-90 30-47V0Z"/><path fill="#ab6950" d="M20-70V-103H35V-65"/><path fill="${color}" d="M-65-47 -12-98H20L65-47H28L-12-84 -55-40Z"/><path fill="#875139" d="M-24 0V-26a12 12 0 0 1 24 0V0Z"/><circle cx="-7" cy="-15" r="3" fill="#ffe968"/><path fill="#fff6ab" d="M8-34H24V-18H8Z M16-34V-18M8-26H24"/><circle cx="-12" cy="-56" r="8" fill="#b5f5ff"/></g>`
+ return `<svg viewBox="0 0 600 350" role="img" aria-label="${xisPhases[n][1]} on your island" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="xisSky" x2="0" y2="1"><stop stop-color="#82d7ff"/><stop offset="1" stop-color="#fff6d3"/></linearGradient><linearGradient id="xisSea" x2="0" y2="1"><stop stop-color="#64e1df"/><stop offset="1" stop-color="#359ed6"/></linearGradient></defs>
+ <path fill="url(#xisSky)" d="M0 0h600v135H0Z"/><circle cx="92" cy="62" r="40" fill="#fff8ca"/><circle cx="92" cy="62" r="32" fill="#ffdc74"/>
+ <path fill="white" opacity=".84" d="M-9 99q5-25 43-21a30 30 0 0 1 56 7q32-4 36 14Z M312 65q3-14 22-14a20 20 0 0 1 39-2q32-2 34 16Z M500 90q8-22 34-18a40 40 0 0 1 80 7v11Z"/>
+ <path fill="#82c9c5" d="M0 139V116Q39 92 70 116Q109 78 170 124L430 135Q494 75 535 118Q563 103 600 112V140Z"/>
+ <path fill="url(#xisSea)" d="M0 132H600V350H0Z"/>
+ <path d="M155 46q9-4 14 5q6-10 16-7M191 33q6-3 11 4q3-8 11-6" stroke="#347183" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <g stroke="#fff" opacity=".62" stroke-width="3" stroke-linecap="round">${Array.from({length:55},(_,i)=>`<path d="M${i*113%587} ${145+i*79%201}h${6+i*7%31}"/>`).join('')}</g>
+ <ellipse cx="302" cy="232" rx="274" ry="91" fill="#7af2da" stroke="#c6fff3" stroke-width="5"/>
+ <g stroke="#395958" stroke-linejoin="round" stroke-width="3">
+ <path fill="#ffdb91" d="M62 218Q68 153 230 137T508 169Q593 225 508 266T264 304Q48 294 62 218Z"/>
+ <path fill="#b7e779" stroke="#72b361" d="M79 214Q95 140 253 135T499 165Q565 216 482 250T254 277Q69 264 79 214Z"/>
+ <path d="M270 192Q254 221 301 240T287 295" stroke="#ffe1a8" fill="none" stroke-width="20"/>
+ ${[[194,159,.96],[159,179,.78],[219,168,.65],[328,155,1],[355,157,.7],[494,197,.66],[102,214,.78]].map(p=>tree(...p)).join('')}
+ ${n>=5?house(173,181,.65,'#8f85cb')+house(340,162,.56,'#529ec6')+house(472,226,.6,'#eb7762'):''}
+ ${n>=3?`<g transform="translate(429 175)"><path fill="#fff9e7" d="M-24 0 -14-98H14L24 0Z"/><path fill="#fa725c" d="M-21-27H21L19-51H-19ZM-17-73H17L15-93H-15Z"/><path fill="#ffd774" d="M-14-120H14V-98H-14Z"/><path fill="#e95949" d="M-22-120 0-139 22-120Z"/><path stroke-width="7" d="M-20-97H20"/><path fill="#477388" d="M-6 0V-12a6 6 0 0 1 12 0V0Z"/></g><path fill="#d09057" d="M390 263H432L498 319H447Z"/><path stroke="#8a593d" d="M401 274H444M413 286H458M425 298H473M437 309H486M449 319V330M496 319V329"/>`:''}
+ ${n?house(277,192,.97,'#ed7250'):`<path fill="#ed8242" d="M205 196 258 111 311 196Z"/><path fill="#ffd469" d="M258 111 303 116 346 185 311 196Z"/><path fill="#674d42" d="M232 196 258 137 282 196Z"/><path d="M265 100 205 196M251 100 311 196" stroke-width="5"/>`}
+ ${n>=4?`<g transform="translate(390 222)"><path fill="#fff1cb" d="M-46 0V-55H46V0Z"/><path fill="#4b9eb2" d="M-55-54 0-90 55-54Z"/><circle cy="-68" r="8" fill="#ffc957"/><path fill="#936147" d="M-12 0V-26A12 12 0 0 1 12-26V0Z"/><path stroke="#ae8155" stroke-width="5" d="M-37-47V-6M-22-47V-6M22-47V-6M37-47V-6M-50 0H50"/></g>`:''}
+ ${n>=2?`<ellipse cx="177" cy="226" rx="62" ry="23" fill="#66d8eb" stroke="#69b580" stroke-width="6"/><path d="M148 225h19M186 218h29" stroke="#d3fff8"/><ellipse cx="188" cy="235" rx="12" ry="5" fill="#6bc274"/><circle cx="188" cy="230" r="5" fill="#ff9b9b" stroke="none"/>${Array.from({length:8},(_,i)=>`<g transform="translate(${321+17*i} ${247-3*i})"><path stroke="#528d4b" d="M0 0v-9l5-3"/><circle cy="-12" r="6" stroke="#fff9ca" fill="${i%2?'#ff7d78':'#ffb431'}"/></g>`).join('')}` :''}
+ ${tree(104,240,.66)+tree(495,242,.8)}
+ <ellipse cx="265" cy="248" rx="30" ry="7" fill="#91c56a" stroke="none"/>
+ </g><g transform="translate(236 190) scale(.49)">${catSvg}</g></svg>`
+}
+function xisPreview(i){
+ const box=document.querySelector('.xis'),live=xisPhases.filter(([l])=>peakLevel()>=l).length-1
+ box.querySelector('.xisArt').innerHTML=xisScene(i)
+ box.querySelector('.xisTitle').textContent=(live===i?'Your island':'Preview · Level '+xisPhases[i][0])+' — '+xisPhases[i][1]
+ box.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+function islandView(){
+ const best=peakLevel(),i=xisPhases.filter(([l])=>best>=l).length-1,next=xisPhases[i+1]
+ return `<style>.xis{margin-top:14px}.xisArt>svg{display:block;width:100%;border-radius:17px}.xisTitle{display:block;margin:12px 0 8px;font-size:17px}.xisGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px}.xisGrid button{display:block;font-size:13px;text-align:left;padding:9px;background:#eaf6f3;border-radius:12px}.xisGrid button[aria-pressed=true]{background:#096f61;color:white}.xisGrid span{font-size:11px;display:block;margin-bottom:4px}</style>
+ <div class="xis"><strong class="xisTitle" aria-live="polite">Your island — ${xisPhases[i][1]}</strong><div class="xisArt">${xisScene(i)}</div>
+ <p>Highest level ${best} · ${i+1} of 6 stages${next?' · '+next[1]+' at level '+next[0]:''}</p>
+ ${i>=4?`<p>Travel museum · ${Object.keys(album()).length} postcards on display</p><div style="display:flex;gap:6px;overflow:auto">${Object.keys(album()).map(id=>'<div style="flex:0 0 102px">'+art(Number(id))+'</div>').join('')}</div>`:''}
+ <p>Preview a stage. Your island grows automatically and stays after prestige.</p>
+ <div class="xisGrid">${xisPhases.map(([l,t],j)=>`<button type="button" aria-pressed="${j===i}" onclick="xisPreview(${j})"><span>Lv. ${l} · ${j===i?'Current':j<i?'Reached':'Preview'}</span>${t}</button>`).join('')}</div></div>`
+}
+</script><script>/* The award ledger persists across journeys and prestige. Date keys use the
+   player's local calendar, with UTC arithmetic only for DST-safe week math. */
+function xbMonday(date){
+ const d=new Date(date+'T00:00:00Z')
+ d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7)
+ return d.toISOString().slice(0,10)
+}
+function xbWeekCount(days,monday){
+ let count=0
+ for(let i=0;i<7;i++){
+  const date=new Date(Date.parse(monday)+i*86400000).toISOString().slice(0,10)
+  if(days[date])count++
+ }
+ return count
+}
+function xbCollections(){
+ const sets=new Map()
+ cards.forEach((card,id)=>{
+  if(card[2]===null)return
+  const name=region(id)
+  if(!sets.has(name))sets.set(name,[])
+  sets.get(name).push(id)
+ })
+ return [...sets].map(([name,ids])=>({name,size:ids.length,count:ids.filter(id=>album()[id]).length}))
+}
+function awardXP(days,from,to,oldDays={}){
+ const ledger=g.xbLedger??={},goals=ledger.days??={},weeks=new Set()
+ let points=0
+ function once(key,amount){
+  if(ledger[key])return
+  points+=amount
+  ledger[key]=true
+ }
+ for(const [date,steps] of Object.entries(days)){
+  if(goals[date]||steps<g.goal||(oldDays[date]||0)>=g.goal)continue
+  goals[date]=true
+  points+=500+50*skillRank('daily')
+  g.extraCoins=(g.extraCoins||0)+5*skillRank('bond')
+  weeks.add(xbMonday(date))
+ }
+ for(const week of weeks)if(xbWeekCount(goals,week)>=4)once('week:'+week,2500)
+ if(from<route.length&&to>=route.length){
+  const city=lookupCity(g.b.name)
+  if(city){
+   once('city:'+city.name,750)
+   if(city.country)once('country:'+city.country,1500)
+  }
+  if(route.length>=500){
+   const key=p=>[p.a.toFixed(3),p.b.toFixed(3)].join(',')
+   once('route:'+key(g.a)+'>'+key(g.b),5000)
+  }
+ }
+ for(const set of xbCollections())if(set.count===set.size)once('album:'+set.name,25000)
+ g.bonus=(g.bonus||0)+points
+ return points
+}
+function bonusView(){
+ const ledger=g.xbLedger||{},days=ledger.days||{},date=today(),week=xbMonday(date)
+ const count=xbWeekCount(days,week),sets=xbCollections()
+ const tally=type=>Object.keys(ledger).filter(k=>k.startsWith(type+':')).length
+ const rows=[
+ ['Reach your daily goal',days[date]?'Earned today':'Once per date',500+50*skillRank('daily')],
+ ['Hit four daily goals','Monday through Sunday',2500],
+ ['Finish in a new city',tally('city')+' cities visited',750],
+ ['Reach a new country',tally('country')+' countries visited',1500],
+ ['Finish a 500+ km journey','Once per route in each direction',5000],
+ ['Complete a continent',sets.filter(s=>s.count===s.size).length+' of '+sets.length+' postcard sets',25000]
+ ]
+ return `<style>
+ .xbWeek{background:#e6f7f1;color:#135d51;border-radius:16px;padding:15px}
+ .xbWeek div{display:flex;gap:5px;margin:10px 0}
+ .xbWeek i{flex:1;height:9px;border-radius:7px;background:#c5e6dc}
+ .xbRow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e4eeeb;padding:12px 0;font-size:14px}
+ .xbRow small{display:block;font-size:12px;color:#526c70;margin-top:3px}
+ .xbRow strong{color:#07735f;white-space:nowrap}
+ </style><div class="xbWeek"><b>This week &middot; ${count} goal ${count===1?'day':'days'}</b>
+ <div>${[1,2,3,4].map(n=>'<i'+(n<=count?' style="background:#0c9979"':'')+'></i>').join('')}</div>
+ ${ledger['week:'+week]?'Weekly bonus earned!':(4-count)+' more goal '+(count===3?'day':'days')+' for 2,500 XP'}</div>
+ ${rows.map(([title,detail,amount])=>`<div class="xbRow"><div><b>${title}</b><small>${detail}</small></div><strong>+${fmt(amount)} XP</strong></div>`).join('')}
+ <p>City and country rewards count listed destinations. Each new postcard also earns 250 XP, and every 5 km on a journey earns 100 XP.</p>
+ <p>Steps you import count on the dates you walked. Each goal counts once, even if you import it again.</p>`
+}
+</script><script>function cycleXP(){return Math.max(0,xp()-990000*(g.prestige||0))}
+function peakLevel(){return Math.max(g.peakLevel||1,level())}
+function prestigeRate(){return Math.min(50,(g.prestige||0)*5)}
+function prestigeBadge(){return g.prestige?'✦ '+g.prestige:''}
+
+function prestigeView(){
+ const rank=g.prestige||0, points=cycleXP(), eligible=points>=990000 && !g.demo
+ const next=Math.min(50,prestigeRate()+5), after=1+Math.floor((points-990000)/10000)
+ return `<style>
+ .xpr-crest{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#143849,#106c6d);border-radius:18px;padding:18px;color:white;margin:12px 0}
+ .xpr-crest strong{display:block;font-size:21px;margin-bottom:3px;color:#ffe3a0}
+ .xpr-crest svg{flex:0 0 70px}
+ .xpr-meter{height:10px;border-radius:8px;background:#daeae8;overflow:hidden;margin:10px 0}
+ .xpr-meter div{height:100%;background:#29ba95}
+ .xpr-body{font-size:14px;line-height:1.5}
+ .xpr-body button{width:100%;margin-top:10px;min-height:42px}
+ .xpr-confirm{background:#fff5da;border-radius:14px;padding:14px;margin-top:12px;color:#5e3a16}
+ </style>
+ <section class="xpr-body">
+ <div class="xpr-crest">
+ <svg viewBox="0 0 80 90" width="70" height="79" aria-hidden="true">
+ <path d="M23 48 10 86 28 79 36 89 46 54M57 48 70 86 52 79 44 89 34 54" fill="#ea764b"/>
+ <circle cx="40" cy="36" r="33" fill="#ffcc68" stroke="#ffedb6" stroke-width="4"/>
+ <circle cx="40" cy="36" r="26" fill="#18515d"/>
+ <path d="M40 12 46 29 61 36 46 42 40 60 34 42 19 36 34 29Z" fill="#ffde89"/>
+ <path d="M40 12 40 36 34 29M61 36 40 36 46 29M40 60 40 36 46 42M19 36 40 36 34 42" fill="#fff6dd"/>
+ </svg>
+ <div><strong>${rank?'Prestige '+fmt(rank):'First prestige'}</strong>${rank?'+'+prestigeRate()+'% step XP active':'Unlock at level 100'}</div>
+ </div>
+ <b>Level ${fmt(level())} · Best level ${fmt(peakLevel())}</b>
+ <div class="xpr-meter"><div style="width:${Math.min(100,points/9900)}%"></div></div>
+ ${points<990000?fmt(990000-points)+' XP to level 100':'Ready for prestige '+fmt(rank+1)}
+ <p>At level 100, keep leveling or start another climb. Each prestige earns a permanent badge and adds 5% of base XP to future steps, up to 50%.</p>
+ <p>Prestige spends 990,000 XP and resets skill allocations. Extra XP carries over and your new level sets your available points. You keep your steps, journeys, gear, coins, postcards, milestone rewards and island.</p>
+ ${g.demo?'<b>Demo preview · Start your own journey to prestige.</b>':eligible?`
+ <button class="primary" onclick="this.hidden=true;document.getElementById('xpr-check').hidden=false;document.getElementById('xpr-cancel').focus()">Review prestige ${fmt(rank+1)}</button>
+ <div id="xpr-check" class="xpr-confirm" hidden>
+ <b>Start prestige ${fmt(rank+1)} at level ${fmt(after)}?</b><br>
+ You will have ${fmt(points-990000)} XP this cycle, ${fmt(after-1)} free skill points and +${next}% step XP. This clears your skill choices and cannot be undone.
+ <button id="xpr-cancel" class="soft" onclick="xpPanel('prestige')">Keep my level</button>
+ <button class="primary" onclick="xprBegin(${rank})">Confirm prestige</button>
+ </div>`:''}
+ </section>`
+}
+
+function xprBegin(expected){
+ if(g.demo||cycleXP()<990000||(g.prestige||0)!==expected)return
+ g.peakLevel=peakLevel()
+ g.prestige=expected+1
+ skillReset()
+ save()
+ xpPanel('prestige')
+}
+</script><script>function xpPanel(tab='skills'){
+ const pages={skills:['Skills',skillView],miles:['Ranks',mileView],island:['Island',islandView],bonus:['Earn XP',bonusView],prestige:['Prestige',prestigeView]}
+ const value=cycleXP()%10000
+ modal('Explorer progress',`<div class="xpSummary"><div><strong>Level ${level()} · ${mileRank()} ${prestigeBadge()}</strong><small>${fmt(xp())} lifetime XP${g.demo?' · Demo':''}</small></div><div>${bar(value/10000)}<small>${fmt(10000-value)} XP to level ${level()+1}</small></div></div>
+ <div class="xpTabs">${Object.entries(pages).map(([id,[label]])=>`<button aria-pressed="${id===tab}" onclick="xpPanel('${id}')">${label}</button>`).join('')}</div>
+ ${pages[tab][1]()}`)
+ dlg.classList.add('wide')
+}
 </script><script>
-const total=()=>Object.values(g.days).reduce((a,b)=>a+b,0)+(g.demo?120000:0),level=()=>1+Math.floor(xp()/10000),balance=()=>Math.floor(total()/100)+(g.extraCoins||0)-g.spent,speed=()=>round((1+.25*g.boost)*(1+.1*rank("scarf"))*1000)/1000,cost=()=>100*(g.boost+1),save=()=>{localStorage.setItem('stepquest1',JSON.stringify(g));render()}
+const total=()=>Object.values(g.days).reduce((a,b)=>a+b,0)+(g.demo?120000:0),level=()=>1+Math.floor(cycleXP()/10000),balance=()=>Math.floor(total()/100)+(g.extraCoins||0)-g.spent,speed=()=>round((1+.25*g.boost)*(1+.1*rank("scarf"))*(1+.02*skillRank("speed"))*1000)/1000,cost=()=>100*(g.boost+1),save=()=>{localStorage.setItem('stepquest1',JSON.stringify(g));render()}
 function project(p,a,b){let u=p.a*D,v=(p.b-b)*D,w=a*D;return [cos(u)*sin(v),sin(w)*cos(u)*cos(v)-cos(w)*sin(u),sin(w)*sin(u)+cos(w)*cos(u)*cos(v)]}
 function offset(p,bearing,t){let a=p.a*D,y=sin(a)*cos(t)+cos(a)*sin(t)*cos(bearing);return {a:Math.asin(clamp(y,-1,1))/D,b:((p.b+atan2(sin(bearing)*sin(t)*cos(a),cos(t)-sin(a)*y)/D+540)%360)-180}}
 function arc(a,b){let [x,y,z]=project(b,a.a,a.b),angle=atan2(hypot(x,y),z);return {length:6371.0088*angle,point:t=>offset(a,atan2(x,-y),angle*t)}}
@@ -1253,7 +1568,8 @@ route=road(g.path)
 let n=g.days[today()]||0,p=min(1,g.walk/route.length)
 $('nav').innerHTML=['Globe','Journeys','Upgrades','Gallery'].map((x,i)=>`<button onclick="${['overview','journeys','upgrades','gallery'][i]}()">${icon(x)} ${x}</button>`).join('')
 $('.tools').innerHTML=`<button class="coins" aria-label="Coins and upgrades" onclick="upgrades()">${coin} ${fmt(balance())}</button><button aria-label="Settings" onclick="settings()">${icon('Settings',24)}</button>`
-$('.player').innerHTML=`<div class="row"><div class="portrait">${catSvg}</div><div class="grow"><h2>Level ${level()} ${g.demo?'<span class="sample">Demo</span>':''}</h2>${bar(xp()%10000/10000)}<small>${fmt(xp()%10000)} / 10,000 XP</small></div></div>`
+$('.player').innerHTML=`<div class="row"><div class="portrait">${catSvg}</div><div class="grow"><h2>Level ${level()} ${g.demo?'<span class="sample">Demo</span>':''}</h2>${bar(cycleXP()%10000/10000)}<small>${fmt(cycleXP()%10000)} / 10,000 XP</small></div></div>`
+applyMiles()
 $('.steps').innerHTML=`<div class="row"><span>${feet} Today's steps</span></div><div class="num">${fmt(n)}</div>${bar(n/g.goal)}<div class="sub">of ${fmt(g.goal)} steps</div><button class="primary" onclick="steps()">${icon('plus',18)} Add steps</button><div class="row speed"><span>${icon('bolt',19,'#eb971c')} Travel speed</span><b>${speed()}×</b></div>`
 $('.controls').innerHTML=['plus','minus','focus'].map((k,i)=>`<button aria-label="${['Zoom in','Zoom out','Center route'][i]}" onclick="${['scale(1.4)','scale(1/1.4)','center()'][i]}">${icon(k,24)}</button>`).join('')
 $('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><div class="line"></div>➜<div class="line"></div><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':Math.floor(p*100)+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
@@ -1385,12 +1701,12 @@ sel.onchange=date.onchange=update;update()
 function delta(days){return Object.entries(days).reduce((sum,[d,n])=>sum+max(0,n-(g.demo?0:g.days[d]||0)),0)}
 function credit(days){
 let n=delta(days);if(!n)return err('Already counted. Enter a higher daily total to add steps.')
-clearDemo();let before=level();const perk=creditGear(days,n)
+clearDemo();const oldDays={...g.days};let before=level();const perk=creditGear(days,n)
 for(let [d,value] of Object.entries(days))if(value>(g.days[d]||0))g.days[d]=value
 let distance=n*g.stride*speed()/1000
 let from=min(g.walk,route.length),to=min(round((from+distance)*1e9)/1e9,route.length)
 const rewards=earn(from,to);rewards.bonus+=perk.extraXP;rewards.extraCoins=perk.extra
-g.walk=to;save();dlg.close();center()
+g.walk=to;const coinsBefore=g.extraCoins||0;rewards.bonus+=awardXP(days,from,to,oldDays);rewards.extraCoins+=(g.extraCoins||0)-coinsBefore;save();dlg.close();center()
 stroll(from,to,n,rewards,before)
 }
 function settings(){modal('Settings',`<form id="prefs"><label>Daily goal in steps<input required id="goal" type="number" min="1" max="999999" value="${g.goal}"></label><label>Step length in meters<input required id="stride" type="number" step=".01" min=".1" max="3" value="${g.stride}"></label><p>Distance uses your step length and speed multiplier. Changes apply to future steps. Journeys follow roads on an illustrated globe. Offline routes use approximate highway distances. Online routes use Valhalla and © OpenStreetMap contributors.</p><button class="primary">Save settings</button></form><p>Progress is stored in this browser. ${g.demo?'You’re currently in demo mode.':''}</p><button class="soft" id="reset">${g.demo?'Leave demo':'Reset progress'}</button>`)
