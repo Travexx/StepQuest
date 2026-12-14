@@ -195,6 +195,15 @@ dialog:has(#skMain) .xpTabs{margin:0 0 4px;padding:0}
 .skHead strong{font-size:15px}.skEffect{font-size:13px}
 }
 .skPaths button{min-height:44px}
+
+.routeView{flex:none;gap:6px;min-height:44px;padding:8px 14px;background:#087965;color:white;border-radius:22px;font-size:14px;white-space:nowrap;box-shadow:0 3px 0 #075d50}
+.routeView svg{filter:brightness(0) invert(1)}.routeView:hover{background:#096e5a}
+.routeView:focus-visible{outline:3px solid #ed9734;outline-offset:3px}
+.route .row:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px}
+.route .row:first-child .city{max-width:none;min-width:0}
+.route .city:last-child{justify-content:flex-end;text-align:right}
+.route .city span{font-size:0;width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+@media(max-width:800px){.routeView{font-size:12px;padding:7px 10px;gap:4px}.route .row:first-child{gap:5px}.route .track{margin-top:8px}.route .city{font-size:14px}}
 </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
 <main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><canvas id="vista" aria-label="Side view of your walking journey"></canvas>
@@ -1692,7 +1701,8 @@ $('.player').innerHTML=`<div class="row"><div class="portrait">${catSvg}</div><d
 applyMiles()
 $('.steps').innerHTML=`<div class="row"><span>${feet} Today's steps</span></div><div class="num">${fmt(n)}</div>${bar(n/g.goal)}<div class="sub">of ${fmt(g.goal)} steps</div><button class="primary" onclick="steps()">${icon('plus',18)} Add steps</button><div class="row speed"><span>${icon('bolt',19,'#eb971c')} Travel speed</span><b>${speed()}×</b></div>`
 $('.controls').innerHTML=['plus','minus','focus'].map((k,i)=>`<button aria-label="${['Zoom in','Zoom out','Center route'][i]}" onclick="${['scale(1.4)','scale(1/1.4)','center()'][i]}">${icon(k,24)}</button>`).join('')
-$('.route').classList.toggle('estimated',!!g.path.estimated);$('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><div class="line"></div>➜<div class="line"></div><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':(p>0&&p<.01?'<1':Math.floor(p*100))+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
+$('.route').classList.toggle('estimated',!!g.path.estimated);$('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><button type="button" id="routeView" class="routeView"></button><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':(p>0&&p<.01?'<1':Math.floor(p*100))+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
+viewNav()
 draw()
 }
 function scale(v){zoom=clamp(zoom*v,.6,2400);draw()}
@@ -2480,6 +2490,13 @@ function viewNav(){
  const btn=$('nav button')
  btn.innerHTML=mode('trailMode')?icon('Globe')+' Globe':feet+' Walk'
  btn.onclick=()=>setView(!mode('trailMode'))
+ const action=mode('trailMode')?'Globe view':'Walk view'
+ const toggle=$('#routeView')
+ if(toggle){
+  toggle.innerHTML=(mode('trailMode')?icon('Globe',18):feet)+action
+  toggle.setAttribute('aria-label',action)
+  toggle.onclick=btn.onclick
+ }
 }
 function setView(walk){
  document.body.classList.remove('welcome','choosing')
