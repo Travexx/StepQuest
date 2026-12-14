@@ -75,17 +75,17 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
 }
 @media(max-width:365px){.player{padding-inline:6px}.player .row{gap:4px}.portrait{width:34px;height:34px}}
 
-#start{width:100%}.mapCheck{background:#edf6ff;color:#264d6c;border-radius:15px;padding:8px 12px 12px;margin:10px 0}
-.mapCheck a{display:flex;align-items:center;color:#17578b;font-size:15px;font-weight:750;text-decoration:none;min-height:40px}
-.mapCheck small,.mapCheck output{display:block;font-size:12px;line-height:1.45}
-.mapCheck button{margin-top:8px;background:white}
+#start{width:100%}
+
+
+
 .highwayIcon{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;background:#d5f1e8;border-radius:15px;color:#08705f}
 .tripTile{min-width:0;overflow-wrap:anywhere}
 #routesList .tripTile small{font-size:12px}
 #swapStops{margin-left:7px}
-.estimateOption{display:flex;gap:10px;align-items:flex-start;padding-top:12px;border-top:1px solid #c3dbed;cursor:pointer}
-.estimateOption input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:#09856e}
-.estimateOption small{margin-top:5px;font-weight:500}
+
+
+
 .longTrips{display:flex;align-items:center;gap:10px;color:#126955;background:#e5f5f2;padding:12px;border-radius:14px;cursor:pointer}.longTrips input{width:20px;height:20px;margin:0;accent-color:#09856e}#routesList .flags{color:#417063;font-weight:500;line-height:1.4}
 
  .card.player{pointer-events:auto;cursor:pointer}.card.player:hover,.card.player:focus-visible{outline:3px solid #28ac98}
@@ -133,6 +133,7 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
 @keyframes enterScene{from{opacity:.25}to{opacity:1}}
 }
 
+#approx{padding:12px;margin:12px 0;background:#fff3d7;border:1px solid #efd49d;border-radius:16px}#approx button{width:100%}#preview p{color:#7a4b18}#preview strong{display:block;margin-top:12px}#preview small{display:block;margin:10px 0}#choose .custom{font-size:13px;color:#087c67;padding:8px 0 0} .route.estimated:before{content:'Estimated route';display:block;position:absolute;top:-21px;right:8px;background:#ffde95;color:#714516;font-size:12px;padding:4px 10px;border-radius:12px 12px 0 0}
 dialog:has(#skMain) .xpSummary{display:none}
 dialog:has(#skMain) button{touch-action:manipulation}
 dialog:has(#skMain) .xpTabs{margin:10px 0}
@@ -198,7 +199,7 @@ dialog:has(#skMain) .xpTabs{margin:0 0 4px;padding:0}
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
 <main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><canvas id="vista" aria-label="Side view of your walking journey"></canvas>
 <section id="launch" class="card"><div class="logo"></div><div class="mascot"></div><h1>Where will you start?</h1><p>Choose a city, then pick a destination on the globe. Your steps will take you there.</p><input type="search" id="originSearch" placeholder="Search city or country" aria-label="Search city or country"><select id="originCity" aria-label="Starting city"></select><button id="toGlobe" class="primary">Explore the globe →</button></section>
-<section id="choose" class="card"><div class="row"><h2 id="depart"></h2><button id="anotherCity" class="soft">Change start</button></div><p>Tap a city on the globe or choose one below to start walking.</p><select id="destinationCity" aria-label="Destination city"></select></section>
+<section id="choose" class="card"><div class="row"><h2 id="depart"></h2><button id="anotherCity" class="soft">Change start</button></div><p>Tap a city or choose one below. <b style="color:#b74318">Orange</b> starts offline. <b style="color:#6255ae">Purple</b> opens route options.</p><select id="destinationCity" aria-label="Destination city"></select><button class="custom" id="customTrip">Choose a custom point →</button></section>
 <div id="where"></div><aside><section class="card player" tabindex="0" role="button" aria-label="Explorer progress" onclick="xpPanel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();xpPanel()}"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
 <dialog></dialog>
 <script>
@@ -214,7 +215,8 @@ const catSvg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 126" widt
 <path d="M39 21Q44-2 65 3Q85 3 89 21" fill="#3aad93"/><path d="M37 21Q66 13 95 19Q116 27 91 29Q64 25 37 27Z" fill="#5bd7ad"/><circle cx="65" cy="13" r="5" fill="#ffda65" stroke-width="2"/><path d="M49 86q1 22 14 11l6-8M88 90q15 9 13-10" fill="#ffb450"/></g></svg>`
 const cat=new Image();cat.src='data:image/svg+xml,'+encodeURIComponent(catSvg)
 
-</script><script>/* A tiny self-contained illustrated atlas. Longitudes come first in the
+</script><script>let gameAtlas
+/* A tiny self-contained illustrated atlas. Longitudes come first in the
    hand-drawn coastlines. The rendering surface is orthographic. */
 const drawWorld=(()=>{
 const D=Math.PI/180, TAU=Math.PI*2;
@@ -256,6 +258,7 @@ const atlas=shapes.map(s=>{
  }
  return points
 });
+gameAtlas=atlas
 let seed=52;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
 const spots=Array.from({length:1800},()=>[rnd()*360-180,Math.asin(2*rnd()-1)/D,rnd()]);
 const peaks=[[-120,43],[-113,54],[-103,64],[-71,54],[-68,-8],[-68,-24],[12,46],[10,62],[38,59],[-2,33],[32,9],[29,-20],[47,42],[80,31],[93,33],[100,65],[113,48],[143,-28],[174,-41],[-42,72]];
@@ -1123,14 +1126,14 @@ function citySelect(k,dist){
 let markers=[]
 function showCities(c,pos){
  markers=[]
- const visible=cities.filter(p=>!mode('choosing')||destinationSet.has(pointKey(p))).map(p=>[p,...pos(p)]).filter(([,x,y,z])=>z>.08&&x>8&&x<W-8&&y>8&&y<H-10)
+ const visible=cities.filter(p=>!mode('choosing')||pointKey(p)!==pointKey(draft.a)).map(p=>[p,...pos(p)]).filter(([,x,y,z])=>z>.08&&x>8&&x<W-8&&y>8&&y<H-10)
  visible.sort((a,b)=>Number(b[0].country===draft[selecting]?.country)-Number(a[0].country===draft[selecting]?.country)||b[3]-a[3])
  c.save();c.font='bold 13px system-ui';c.textAlign='center'
  const boxes=[]
  for(let [p,x,y] of visible){
  if(markers.some(m=>hypot(m.x-x,m.y-y)<12))continue
  markers.push({x,y,p})
- c.beginPath();c.arc(x,y,5.3,0,Math.PI*2);c.fillStyle='#db582d';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke()
+ c.beginPath();c.arc(x,y,5.3,0,Math.PI*2);c.fillStyle=mode('choosing')&&!destinationSet.has(pointKey(p))?'#6255ae':'#db582d';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke()
  }
  for(const {x,y,p} of markers){
  const w=c.measureText(p.name).width+12
@@ -1689,7 +1692,7 @@ $('.player').innerHTML=`<div class="row"><div class="portrait">${catSvg}</div><d
 applyMiles()
 $('.steps').innerHTML=`<div class="row"><span>${feet} Today's steps</span></div><div class="num">${fmt(n)}</div>${bar(n/g.goal)}<div class="sub">of ${fmt(g.goal)} steps</div><button class="primary" onclick="steps()">${icon('plus',18)} Add steps</button><div class="row speed"><span>${icon('bolt',19,'#eb971c')} Travel speed</span><b>${speed()}×</b></div>`
 $('.controls').innerHTML=['plus','minus','focus'].map((k,i)=>`<button aria-label="${['Zoom in','Zoom out','Center route'][i]}" onclick="${['scale(1.4)','scale(1/1.4)','center()'][i]}">${icon(k,24)}</button>`).join('')
-$('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><div class="line"></div>➜<div class="line"></div><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':(p>0&&p<.01?'<1':Math.floor(p*100))+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
+$('.route').classList.toggle('estimated',!!g.path.estimated);$('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><div class="line"></div>➜<div class="line"></div><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':(p>0&&p<.01?'<1':Math.floor(p*100))+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
 draw()
 }
 function scale(v){zoom=clamp(zoom*v,.6,2400);draw()}
@@ -1793,7 +1796,17 @@ function releaseFinger(e){
  flushGlobe();gestureBase()
  if(!tap)return
  const matched=cityHit(x,y)
- if(mode('choosing')){if(matched)beginTrip(matched);return}
+ if(mode('choosing')){
+ if(matched)beginTrip(matched)
+ else{
+  const u=(x-X)/R,v=(y-Y)/R,r=hypot(u,v)
+  if(r<=1&&r*R>12){
+   const p=offset({a:lat,b:lon},atan2(u,-v),Math.asin(r))
+   planOther(draft.a,{...p,name:'Goal',text:p.a.toFixed(4)+', '+p.b.toFixed(4)})
+  }
+ }
+ return
+}
  if(matched){draft[selecting]=matched;planner(true);return}
  const u=(x-X)/R,v=(y-Y)/R,r=hypot(u,v)
  if(r<=1)picked(offset({a:lat,b:lon},atan2(u,-v),Math.asin(r)))
@@ -1836,24 +1849,26 @@ stroll(from,to,n,rewards,before)
 function settings(){modal('Settings',`<form id="prefs"><label>Daily goal in steps<input required id="goal" type="number" min="1" max="999999" value="${g.goal}"></label><label>Step length in meters<input required id="stride" type="number" step=".01" min=".1" max="3" value="${g.stride}"></label><p>Distance uses your step length and speed multiplier. Changes apply to future steps. Journeys follow roads on an illustrated globe. Offline routes use approximate highway distances. Online routes use Valhalla and © OpenStreetMap contributors.</p><button class="primary">Save settings</button></form><p>Progress is stored in this browser. ${g.demo?'You’re currently in demo mode.':''}</p><button class="soft" id="reset">${g.demo?'Leave demo':'Reset progress'}</button>`)
 $('#prefs').onsubmit=e=>{e.preventDefault();g.goal=+$('#goal').value;g.stride=+$('#stride').value;save();dlg.close()}
 $('#reset').onclick=()=>{if(g.demo||confirm('Erase all saved journeys, postcards, steps and upgrades?')){for(const d in pendingDays)delete pendingDays[d];g=fresh();localStorage.removeItem('stepquest1');localStorage.removeItem('stepquestOrigin');dlg.close();firstCity()}}}
-function journeys(){modal('Journeys',`<p>${g.demo?'Sample journey':'Current journey'} · ${g.path.label}</p><h2>${g.a.name} → ${g.b.name}</h2><p>${km(min(route.length,g.walk))} of ${km(route.length)} • ${g.walk>=route.length?'Arrived':km(route.length-g.walk)+' left'}</p><button class="soft" onclick="gallery()">Postcards · ${nextStop()}</button><button class="primary" onclick="browseTrips()">Browse routes</button><button class="soft" onclick="planner()">New route</button>${mapsPanel(g.a,g.b)}<p>Past journeys</p>${g.history.map(h=>`<div class="item">${h.a.name} → ${h.b.name}<small>${h.date} • ${km(h.walk)} • ${h.status}</small></div>`).join('')||'<small>Your past routes will appear here.</small>'}`)}
+function journeys(){modal('Journeys',`<p>${g.demo?'Sample journey':'Current journey'} · ${g.path.label}</p><h2>${g.a.name} → ${g.b.name}</h2><p>${km(min(route.length,g.walk))} of ${km(route.length)} • ${g.walk>=route.length?'Arrived':km(route.length-g.walk)+' left'}</p><button class="soft" onclick="gallery()">Postcards · ${nextStop()}</button><button class="primary" onclick="browseTrips()">Browse routes</button><button class="soft" onclick="planner()">New route</button>${g.path.estimated?'<p>'+estimateWarning+'</p>':''}<p>Past journeys</p>${g.history.map(h=>`<div class="item">${h.a.name} → ${h.b.name}<small>${h.date} • ${km(h.walk)} • ${h.status}</small></div>`).join('')||'<small>Your past routes will appear here.</small>'}`)}
 let draft
 function planner(resume=false){
 if(selecting)center()
 if(!resume)draft={a:g.walk>=route.length?g.b:g.a,b:g.walk>=route.length?null:g.b}
 closePicker()
-modal('Plan a journey',`<p>Pick two cities or points. Roads and bridges only, no ferries.</p><datalist id="cities">${cities.map(c=>'<option value="'+c.name+'">').join('')}</datalist>${['a','b'].map(cityFields).join('')}<button class="soft" onclick="offlinePicker(draft.a)">Offline routes</button><button type="button" class="soft" id="swapStops">⇅ Swap</button><p id="dist"></p><button class="primary" id="start">Start journey</button><div id="mapsPreview"></div><small>Routes via Valhalla and OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><p>${g.demo?'Starting a route clears the demo and begins at zero.':'Your current route will be archived. Future steps count toward the new route.'}</p>`)
+modal('Plan a journey',`<p>Pick two cities or points. Start with roads and bridges, or choose an estimated route below.</p><datalist id="cities">${cities.map(c=>'<option value="'+c.name+'">').join('')}</datalist>${['a','b'].map(cityFields).join('')}<button class="soft" onclick="offlinePicker(draft.a)">Offline routes</button><button type="button" class="soft" id="swapStops">⇅ Swap</button><p id="dist"></p><button class="primary" id="start">Start journey</button><section id="approx" hidden><button id="calculate" class="soft" type="button">Estimate a route instead</button><div id="preview" aria-live="polite"></div></section><small>Routes via Valhalla and OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><p>${g.demo?'Starting a route clears the demo and begins at zero.':'Your current route will be archived. Future steps count toward the new route.'}</p>`)
 for(let k of ['a','b']){let el=$('#'+k);el.value=draft[k]?.text||draft[k]?.name||'';el.onfocus=()=>el.select();el.oninput=()=>{err('');let v=el.value.trim(),coords=v.split(',').map(Number);draft[k]=lookupCity(v)||(/^-?[\d.]+,\s*-?[\d.]+$/.test(v)&&Math.abs(coords[0])<=90&&Math.abs(coords[1])<=180?{a:coords[0],b:coords[1],name:k==='a'?'Start':'Goal',text:v}:null);dist()}}
-let previousStart,previousEnd
+let previousStart,previousEnd,revision=0
 function dist(){
  const {a,b}=draft,valid=!!(a&&b&&arc(a,b).length>=.01)
  const preset=valid&&offline(a,b)
  $('#start').textContent=$('#start').dataset.pending?'Checking roads…':'Start journey'
  $('#dist').textContent=!valid?'Choose two different places at least 10 m apart.':preset?'Offline highway route · about '+km(road(preset).length)+' via '+preset.label:'Online route. Start journey sends both points to Valhalla and, if unavailable, OSRM.'
- const checked=previousStart===a&&previousEnd===b&&$('#checkDrive')?.checked
- previousStart=a;previousEnd=b
- $('#mapsPreview').innerHTML=valid?mapsPanel(a,b,!preset):''
- if(checked&&$('#checkDrive'))$('#checkDrive').checked=true
+ if(previousStart!==a||previousEnd!==b){
+  revision++;previousStart=a;previousEnd=b
+  $('#preview').replaceChildren();$('#calculate').disabled=false
+ }
+ $('#approx').hidden=!valid||!!preset
+ $('#calculate').disabled=!!$('#start').dataset.pending||!!$('#calculate').dataset.pending
 
  $('#start').disabled=!valid||!!$('#start').dataset.pending
  $('#swapStops').disabled=!a&&!b
@@ -1868,13 +1883,33 @@ $('#gps').onclick=e=>{let btn=e.target;btn.textContent='Locating…';if(!navigat
 $('#start').onclick=async e=>{
 const btn=e.currentTarget,orig=draft,start=draft.a,end=draft.b
 if(btn.disabled||btn.dataset.pending||!start||!end)return
-const estimate=$('#checkDrive')?.checked===true&&!offline(start,end)
+$('#calculate').disabled=true;$('#preview').replaceChildren();revision++
 btn.dataset.pending='1';btn.disabled=true;btn.textContent='Checking roads…';err('')
 let path
-try{path=await findRoad(start,end)}catch(ex){if(btn.isConnected&&dlg.open&&orig===draft&&start===draft.a&&end===draft.b){err(ex.message+(estimate?' Google compares distance only. No Google check was used.':''));const retry=document.createElement('button');retry.className='soft';retry.textContent='Choose offline route';retry.onclick=()=>offlinePicker(start);$('.err').append(document.createElement('br'),retry);retry.scrollIntoView({block:'nearest'})}return}
+try{path=await findRoad(start,end)}catch(ex){if(btn.isConnected&&dlg.open&&orig===draft&&start===draft.a&&end===draft.b){err(ex.message+' You can also estimate a route.');const retry=document.createElement('button');retry.className='soft';retry.textContent='Choose offline route';retry.onclick=()=>offlinePicker(start);$('.err').append(document.createElement('br'),retry);$('#approx').scrollIntoView({block:'center'})}return}
 finally{if(btn.isConnected){delete btn.dataset.pending;btn.textContent='Start journey';dist()}}
 if(!btn.isConnected||!dlg.open||orig!==draft||start!==draft.a||end!==draft.b)return
-clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();setView(true);note('Journey started! Add steps to move.');if(estimate)void compareDrive(start,end,path)}
+launch(path)
+}
+$('#calculate').onclick=async e=>{
+ const btn=e.currentTarget,id=++revision,a=draft.a,b=draft.b,preview=$('#preview')
+ if(!a||!b||btn.disabled||offline(a,b))return
+ const current=()=>btn.isConnected&&dlg.open&&revision===id&&draft.a===a&&draft.b===b
+ btn.dataset.pending='1';btn.disabled=true;err('')
+ preview.textContent='Finding a land route…'
+ try{
+  const coast=await getCoast()
+  if(!current())return
+  const path=estimateOverLand(a,b,coast)
+  preview.innerHTML='<strong>About '+km(path.length)+'</strong><p>'+estimateWarning+'</p><small>Based on '+(coast?'Natural Earth coastlines':'the simplified offline globe')+'. For gameplay only.</small><button class="primary" id="approveEstimate">Start estimated route</button>'
+  $('#approveEstimate').onclick=()=>{if(current())launch(path)}
+  preview.scrollIntoView({block:'nearest'})
+ }catch{if(current())preview.textContent='Could not estimate this trip. Choose different points.'}
+ finally{delete btn.dataset.pending;if(btn.isConnected)dist()}
+}
+function launch(path){
+localStorage.removeItem('stepquestOrigin')
+clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),estimated:!!g.path.estimated,status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();setView(true);note(path.estimated?'Estimated route started.':'Journey started! Add steps to move.')}
 }
 function pick(k){
  const p=draft[k]||countries.get($('#country'+k).value)?.[0]||draft.a||g.a
@@ -1885,35 +1920,6 @@ function picked(p){draft[selecting]={...p,name:selecting==='a'?'Start':'Goal',te
 window.addEventListener('storage',e=>{if(e.key==='stepquest1'&&e.newValue){endWalk(false);g=JSON.parse(e.newValue);dlg.close();if(selecting){closePicker();setView(true)}center();render()}})
 let last=today();setInterval(()=>{if(today()!==last){last=today();render()}},30000)
 
-// Directions stay separate from the game's own map and saved progress.
-const estimateService='https://stepquest-routes-888426846636.us-central1.run.app/estimate'
-function mapsPanel(a,b,allowEstimate=false){
- const coords=p=>p.a.toFixed(6)+','+p.b.toFixed(6)
- const q=new URLSearchParams({api:'1',origin:coords(a),destination:coords(b),travelmode:'driving',avoid:'ferries'})
- return '<div class="mapCheck"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?'+q+'">Preview in Google Maps ↗</a><small>Opens both points in Google Maps and requests no ferries. Directions may differ from your game route.</small>'+
- (allowEstimate&&location.origin==='https://travexx.github.io'?'<label class="estimateOption"><input type="checkbox" id="checkDrive"><span>Compare Google driving distance<small>On Start journey, send both points to Google through StepQuest. Up to 10 checks per browser and 100 total per day, resetting at midnight UTC. Google compares distance only after the game finds a road.</small></span></label>':'')+'</div>'
-}
-// Reserve one slot per confirmed custom journey. A slow estimate never blocks play.
-async function compareDrive(a,b,journey){
- let message='Google estimate unavailable. Using the free road route.'
- try{
-  const key='stepquest.routing-player.v1'
-  let player=localStorage.getItem(key)
-  if(!player){player=crypto.randomUUID();localStorage.setItem(key,player)}
-  const coord=p=>[+p.a.toFixed(6),+p.b.toFixed(6)]
-  const response=await fetch(estimateService,{
-   method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',
-   signal:AbortSignal.timeout(12000),redirect:'error',cache:'no-store',
-   body:JSON.stringify({player,id:crypto.randomUUID(),start:coord(a),end:coord(b),confirmed:true})
-  })
-  const data=await response.json()
-  if(response.ok&&Number.isFinite(data.meters)&&data.meters>0)
-   message='Google Maps · '+km(data.meters/1000)+' driving estimate. Game route · '+km(journey.length)
-  else if(response.status===429)
-   message=(data.status==='player'?'Your daily Google limit':'Google request limit')+' reached. Using the free road route.'
- }catch{}
- if(g.path===journey&&!dlg.open)note(message)
-}
 const linkAreas=[...Array(13).fill("North America"),...Array(5).fill("Europe"),...Array(3).fill("Asia"),"Oceania"]
 
 // Simplified North American highway traces for the illustrated globe.
@@ -2339,9 +2345,131 @@ function browseTrips(){
  $('#routeSearch').oninput=displayRoutes
  $('#continent').onchange=()=>{dlg.scrollTop=0;displayRoutes()};displayRoutes()
 }
+</script><script>// Local route estimation. Only a static coastline dataset can be fetched.
+// Coordinates and paths are never sent to the dataset host.
+let coastCache
+const estimateWarning='this is an estimated route that may pass over water or inaccessible areas'
+async function getCoast(){
+ if(!coastCache)coastCache=(async()=>{
+  try{
+   const res=await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json',{signal:AbortSignal.timeout(4000),referrerPolicy:'no-referrer',credentials:'omit',cache:'force-cache'})
+   if(!res.ok)throw Error()
+   const {transform,objects,arcs}=await res.json()
+   const decoded=arcs.map(a=>{
+    let x=0,y=0
+    return a.map(([dx,dy])=>[(x+=dx)*transform.scale[0]+transform.translate[0],(y+=dy)*transform.scale[1]+transform.translate[1]])
+   })
+   let polygons=[]
+   function expand(g){
+    if(g.type==='GeometryCollection')g.geometries.forEach(expand)
+    else for(const poly of g.type==='Polygon'?[g.arcs]:g.arcs){
+     polygons.push(poly.map(r=>r.flatMap(i=>i<0?decoded[~i].slice().reverse():decoded[i])))
+    }
+   }
+   expand(objects.land)
+   if(polygons.length>10)return polygons
+  }catch{}
+  return null
+ })()
+ return coastCache
+}
+function estimateOverLand(a,b,coast){
+ const direct=arc(a,b),delta=((b.b-a.b+540)%360)-180
+ let px=clamp(Math.ceil(15000/max(1,direct.length)),2,40)
+ const mid=a.b+delta/2,span=min(360,max(8,Math.abs(delta)*1.8+8,direct.length/46))
+ px=min(px,Math.max(2,Math.floor(1060/span)))
+ const margin=max(4,direct.length/190)
+ const north=min(90,max(a.a,b.a)+margin),south=max(-90,min(a.a,b.a)-margin)
+ const w=Math.ceil(span*px),h=Math.ceil((north-south)*px),left=mid-span/2
+ const plane=document.createElement('canvas');plane.width=w;plane.height=h
+ const c=plane.getContext('2d',{willReadFrequently:true})
+ function polygon(rings){
+  const base=rings[0][0][0],shift=360*round((mid-base)/360)
+  for(const off of [shift,shift-360,shift+360]){
+   c.beginPath()
+   for(const ring of rings){
+    c.moveTo((ring[0][0]+off-left)*px,(north-ring[0][1])*px)
+    for(const [lon,lat] of ring)c.lineTo((lon+off-left)*px,(north-lat)*px)
+    c.closePath()
+   }
+   c.fill('evenodd')
+  }
+ }
+ const lakes=gameAtlas.slice(-19,-12)
+ for(const rings of coast||gameAtlas.filter(r=>!lakes.includes(r)).map(r=>[r]))polygon(rings)
+ c.globalCompositeOperation='destination-out'
+ for(const lake of lakes)polygon([lake])
+ const pixels=c.getImageData(0,0,w,h).data
+ const land=i=>pixels[4*i+3]>127
+ const ix=(lon,lat)=>clamp(Math.floor((north-lat)*px),0,h-1)*w+clamp(Math.floor((lon-left)*px),0,w-1)
+ const start=ix(a.b,a.a),goal=ix(a.b+delta,b.a)
+ const pos=i=>({a:north-(Math.floor(i/w)+.5)/px,b:((left+(i%w+.5)/px+540)%360)-180})
+ // Dijkstra on a spherical cost grid. Water costs 12 times land per km.
+ // Use physical distances (without penalties) for all in-game progress.
+ const costs=new Float64Array(w*h).fill(Infinity),prev=new Int32Array(w*h).fill(-1),queue=[]
+ function push(i,d){
+  let k=queue.length
+  while(k&&queue[(k-1)>>1].d>d){queue[k]=queue[(k-1)>>1];k=(k-1)>>1}
+  queue[k]={i,d}
+ }
+ function pop(){
+  const head=queue[0],last=queue.pop()
+  if(queue.length){
+   let k=0
+   while(2*k+1<queue.length){
+    let j=2*k+1
+    if(queue[j+1]?.d<queue[j].d)j++
+    if(queue[j].d>=last.d)break
+    queue[k]=queue[j];k=j
+   }
+   queue[k]=last
+  }
+  return head
+ }
+ const rowCos=Array.from({length:h},(_,y)=>Math.cos((north-(y+.5)/px)*D))
+ costs[start]=0;push(start,0)
+ while(queue.length){
+  const {i,d}=pop()
+  if(i===goal)break
+  if(costs[i]!==d)continue
+  const x=i%w,y=Math.floor(i/w)
+  for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){
+   if(!u&&!v||y+v<0||y+v>=h)continue
+   if(span<360&&(x+u<0||x+u>=w))continue
+   const j=(y+v)*w+(x+u+w)%w
+   const dx=u*(rowCos[y]+rowCos[y+v])/2
+   let water=(!land(i)+!land(j))/2
+   if(u&&v&&!land(i+v*w)&&!land(j-v*w))water=1
+   const score=d+Math.sqrt(dx*dx+v*v)*(1+11*water)
+   if(score>=costs[j])continue
+   prev[j]=i;costs[j]=score;push(j,score)
+  }
+ }
+ const chain=[]
+ for(let i=goal;i!==-1;i=prev[i])chain.push(i)
+ chain.reverse()
+ // Straighten stair steps only if the shortcut stays on mapped land.
+ const pts=[a,...chain.slice(1,-1).map(pos),b],points=[[a.a,a.b]]
+ for(let i=0;i<pts.length-1;){
+  let j=min(pts.length-1,i+32)
+  for(;j>i+1;j--){
+   const line=arc(pts[i],pts[j]),count=3*(j-i)
+   let ok=true
+   for(let k=1;k<count;k++){
+    const p=line.point(k/count)
+    if(!land(ix(p.b+360*round((mid-p.b)/360),p.a))){ok=false;break}
+   }
+   if(ok)break
+  }
+  points.push([pts[j].a,pts[j].b]);i=j
+ }
+ const length=road({points}).length
+ if(!Number.isFinite(length)||length<.01)throw Error('Choose two distinct locations.')
+ return {points,length,label:'Estimated route',estimated:true}
+}
 </script><script>const viewCanvas=$('#vista'),sky=viewCanvas.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)')
 const mode=name=>document.body.classList.contains(name)
-const linkedCities=sortedCities.filter(c=>roadGraph().has(pointKey(c)))
+const linkedCities=sortedCities
 let lead=0,travelOffset=0,priorTime=0
 let destinationSet=null,sceneFrame=0,sceneTime=0,lastFrame=0
 function addCities(box,list,label){
@@ -2395,14 +2523,25 @@ function pickDestination(city){
  const choices=linkedCities.filter(c=>destinationSet.has(pointKey(c)))
  $('#depart').textContent='From '+city.name
  const dest=$('#destinationCity')
- addCities(dest,choices,'Choose a destination ('+choices.length+')')
- dest.onchange=()=>beginTrip(choices.find(c=>pointKey(c)===dest.value))
+ addCities(dest,choices,choices.length?'Choose a destination ('+choices.length+' offline)':'Choose a destination')
+ const more=document.createElement('optgroup')
+ more.label='Other cities · check roads or estimate'
+ for(const c of sortedCities)if(pointKey(c)!==pointKey(city)&&!destinationSet.has(pointKey(c)))more.append(new Option(c.name+' · '+c.country,pointKey(c)))
+ dest.append(more)
+ dest.onchange=()=>beginTrip(sortedCities.find(c=>pointKey(c)===dest.value))
+ $('#customTrip').onclick=()=>{
+  planOther(city,null)
+ }
  $('#anotherCity').onclick=()=>{closePicker();firstCity()}
  lat=city.a;lon=city.b;zoom=1.22
  draw()
 }
+function planOther(start,end){
+ closePicker();setView(false);draft={a:start,b:end};planner(true)
+}
 function beginTrip(end){
- if(!end||!destinationSet?.has(pointKey(end)))return
+ if(!end||pointKey(end)===pointKey(draft.a))return
+ if(!destinationSet?.has(pointKey(end)))return planOther(draft.a,end)
  const start=draft.a,path=offline(start,end)
  if(!path)return
  clearDemo()
@@ -2426,7 +2565,11 @@ function startScene(){
 walker.addEventListener('load',()=>{if(mode('trailMode'))startScene()})
 motion.addEventListener?.('change',startScene)
 window.addEventListener('resize',()=>{if(mode('welcome')||mode('trailMode'))startScene()})
-dlg.addEventListener('close',()=>{if(mode('trailMode'))startScene()})
+dlg.addEventListener('close',()=>{
+ const pending=localStorage.getItem('stepquestOrigin')
+ if(!dlg.open&&pending&&g.demo&&!selecting&&!mode('trailMode'))pickDestination(sortedCities.find(c=>pointKey(c)===pending))
+ if(mode('trailMode'))startScene()
+})
 // Project nearby cities onto the actual position, including stops between waypoints.
 function landscape(distance){
  if(mode('welcome'))return {city:0,name:'',seed:4,dry:false}
