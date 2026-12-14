@@ -562,7 +562,7 @@ function roadGraph(){
  return graph
 }
 function reachable(a){
- const start=pointKey(a),net=roadGraph(),queue=new Set([start]),paths=new Map([[start,{d:0,points:[[a.a,a.b]],labels:[]}]])
+ const start=pointKey(a),net=roadGraph(),queue=new Set([start]),paths=new Map([[start,{d:0,points:[[a.a,a.b]],labels:[],stops:[]}]])
  while(queue.size){
  let k=[...queue].reduce((x,y)=>paths.get(x).d<=paths.get(y).d?x:y)
  queue.delete(k)
@@ -570,14 +570,16 @@ function reachable(a){
  for(const edge of net.get(k)||[]){
  const d=cur.d+edge.cost
  if(d>=(paths.get(edge.to)?.d??Infinity))continue
- paths.set(edge.to,{d,labels:[...cur.labels,edge.label],points:cur.points.concat(edge.points.slice(1))})
+ paths.set(edge.to,{d,stops:[...cur.stops,edge.to],labels:[...cur.labels,edge.label],points:cur.points.concat(edge.points.slice(1))})
  queue.add(edge.to)
  }}
  paths.delete(start);return paths
 }
 function connected(a,b){
  const path=reachable(a).get(pointKey(b))
- return path?{label:path.labels.join(' / '),points:path.points}:null
+ if(!path)return null
+ const via=path.stops.slice(0,-1).map(k=>cities.find(c=>pointKey(c)===k)?.name).filter(Boolean)
+ return {label:via.length>=3?via.join(' → '):path.labels.join(' / '),points:path.points}
 }
 function offlinePicker(origin){
  const names=cities.filter(p=>roadGraph().has(pointKey(p))).sort((a,b)=>a.name.localeCompare(b.name))
@@ -630,6 +632,7 @@ async function backupRoad(a,b){
  try{data=await requestRoad('https://router.project-osrm.org/route/v1/driving/'+xy+'?overview=full&steps=true&geometries=geojson&radiuses=250;250&exclude=ferry')}
  catch{throw Error('Both online planners are unavailable. Your current journey is safe. Choose an offline route below.')}
  const r=data?.routes?.[0],leg=r?.legs?.[0]
+ if(data?.code==='NoSegment')throw Error('One point is over 250 m from a mapped road. Move it closer to a street or pick a city.')
  if(data?.code!=='Ok'||r?.legs?.length!==1||!leg?.steps?.length||r.geometry?.type!=='LineString')throw Error('No connected road route found. Choose a destination on the same road network.')
  if(leg.steps.some(s=>s.mode!=='driving'||s.intersections?.some(i=>i.classes?.some(c=>['ferry','tunnel'].includes(c)))))throw Error('This route contains a ferry or an unsupported crossing. Try an offline route.')
  const coords=r.geometry.coordinates
@@ -644,9 +647,9 @@ const query={locations:[a,b].map(p=>({lat:p.a,lon:p.b,radius:100,search_cutoff:2
 try{
 data=await requestRoad('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(query)))
 }catch{return backupRoad(a,b)}
-if(data?.error_code&&![170,171,442].includes(data.error_code))return backupRoad(a,b)
+if(data?.error_code)return backupRoad(a,b)
 let trip=data?.trip,leg=trip?.legs?.[0]
-if(trip?.status!==0||trip.legs?.length!==1||!leg?.shape||!leg.maneuvers?.length)throw Error('No connected road route found. Choose two places on the same road network.')
+if(trip?.status!==0||trip.legs?.length!==1||!leg?.shape||!leg.maneuvers?.length)return backupRoad(a,b)
 if(trip.summary?.has_ferry===true||leg.summary?.has_ferry===true||leg.maneuvers.some(m=>m.travel_mode!=='drive'||[28,29].includes(m.type)||m.ferry||m.tunnel||m.rail_ferry||m.travel_type==="ferry"))throw Error('Water crossing or unverified road segment. Choose a route connected by roads and bridges.')
 if(trip.summary?.has_ferry!==false||leg.summary?.has_ferry!==false)return backupRoad(a,b)
 return validateRoad(a,b,decodeRoad(leg.shape),trip.summary.length)
@@ -762,7 +765,7 @@ function terrain(c,w,h,lat,lon,r){
 </script><script>// Approximate city centers in hundredths of a degree. Entries without coordinates
 // reuse the existing route points to preserve offline connections and saved trips.
 const directory=`United States|New York|Los Angeles|Chicago|Minneapolis|Saint Paul|Phoenix|Scottsdale|Madison|Seattle|San Francisco|Miami|Boston|Honolulu|Novato|Milwaukee|Denver 3974 -10499|Atlanta 3375 -8439|Dallas 3278 -9679|Houston 2976 -9537|Las Vegas 3617 -11514|San Diego 3272 -11716|Philadelphia 3995 -7517|Washington DC 3890 -7704|Detroit 4233 -8305|Portland 4552 -12268|Austin 3027 -9774|Nashville 3616 -8678|Orlando 2854 -8138|Duluth 4679 -9210|New Orleans 2995 -9007|Salt Lake City 4076 -11189|Anchorage 6122 -14990|St. Louis 3863 -9020|Cleveland 4150 -8169|Kansas City 3910 -9458
-Canada|Toronto|Vancouver|Montreal 4551 -7357|Calgary 5105 -11407|Ottawa 4542 -7569|Edmonton 5355 -11349|Quebec City 4681 -7121|Winnipeg 4990 -9714|Halifax 4465 -6357|Banff|Lake Louise|Grimsby|Niagara Falls
+Canada|Toronto|Vancouver|Montreal 4551 -7357|Calgary 5105 -11407|Ottawa 4542 -7569|Edmonton 5355 -11349|Quebec City 4681 -7121|Winnipeg 4990 -9714|Fredericton 4596 -6664|Moncton 4609 -6478|Truro 4536 -6328|Halifax 4465 -6357|Banff|Lake Louise|Grimsby|Niagara Falls
 Mexico|Mexico City|Guadalajara 2067 -10335|Monterrey 2569 -10032|Cancun 2116 -8685|Tijuana 3251 -11704|Puebla 1904 -9818|Valladolid|Pisté
 Guatemala|Guatemala City 1463 -9051|Quetzaltenango 1484 -9152
 Belize|Belize City 1750 -8820|Belmopan 1725 -8877
@@ -978,6 +981,11 @@ for(const line of directory.trim().split(/\r?\n/)){
  countries.set(country,group)
 }
 const sortedCities=[...cities].sort((a,b)=>a.name.localeCompare(b.name))
+function lookupCity(input){
+ const key=normalizeCity(input).replace(/,? +(nova scotia|ns|canada)$/,'')
+ if(key==='halifax')return cities.find(p=>p.name==='Halifax')
+ return cities.find(p=>normalizeCity(p.name)===normalizeCity(input))
+}
 function cityFields(k){
  const title=k==='a'?'Start':'Destination'
  return `<section class="placeBlock"><div class="row"><b>${title}</b><button class="soft" type="button" onclick="pick('${k}')">${icon('Globe',16)} Pick on globe</button></div><div class="places"><select aria-label="${title} country or region" id="country${k}"></select><select aria-label="${title} city" id="city${k}"></select></div><input aria-label="${title} city or coordinates" id="${k}" list="cities" placeholder="Search city or enter lat, lon">${k==='a'?'<button id="gps" class="soft">Use my location</button>':''}</section>`
@@ -1394,13 +1402,17 @@ if(selecting)center()
 if(!resume)draft={a:g.walk>=route.length?g.b:g.a,b:g.walk>=route.length?null:g.b}
 closePicker()
 modal('Plan a journey',`<p>Pick two cities or points. Roads and bridges only, no ferries.</p><datalist id="cities">${cities.map(c=>'<option value="'+c.name+'">').join('')}</datalist>${['a','b'].map(cityFields).join('')}<button class="soft" onclick="offlinePicker(draft.a)">Offline routes</button><button type="button" class="soft" id="swapStops">⇅ Swap</button><p id="dist"></p><button class="primary" id="start">Start journey</button><div id="mapsPreview"></div><small>Routes via Valhalla and OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><p>${g.demo?'Starting a route clears the demo and begins at zero.':'Your current route will be archived. Future steps count toward the new route.'}</p>`)
-for(let k of ['a','b']){let el=$('#'+k);el.value=draft[k]?.text||draft[k]?.name||'';el.onfocus=()=>el.select();el.oninput=()=>{err('');let v=el.value.trim(),coords=v.split(',').map(Number);draft[k]=cities.find(p=>normalizeCity(p.name)===normalizeCity(v))||(/^-?[\d.]+,\s*-?[\d.]+$/.test(v)&&Math.abs(coords[0])<=90&&Math.abs(coords[1])<=180?{a:coords[0],b:coords[1],name:k==='a'?'Start':'Goal',text:v}:null);dist()}}
+for(let k of ['a','b']){let el=$('#'+k);el.value=draft[k]?.text||draft[k]?.name||'';el.onfocus=()=>el.select();el.oninput=()=>{err('');let v=el.value.trim(),coords=v.split(',').map(Number);draft[k]=lookupCity(v)||(/^-?[\d.]+,\s*-?[\d.]+$/.test(v)&&Math.abs(coords[0])<=90&&Math.abs(coords[1])<=180?{a:coords[0],b:coords[1],name:k==='a'?'Start':'Goal',text:v}:null);dist()}}
+let previousStart,previousEnd
 function dist(){
  const {a,b}=draft,valid=!!(a&&b&&arc(a,b).length>=.01)
  const preset=valid&&offline(a,b)
  $('#start').textContent=$('#start').dataset.pending?'Checking roads…':'Start journey'
  $('#dist').textContent=!valid?'Choose two different places at least 10 m apart.':preset?'Offline highway route · about '+km(road(preset).length)+' via '+preset.label:'Online route. Start journey sends both points to Valhalla and, if unavailable, OSRM.'
+ const checked=previousStart===a&&previousEnd===b&&$('#checkDrive')?.checked
+ previousStart=a;previousEnd=b
  $('#mapsPreview').innerHTML=valid?mapsPanel(a,b,!preset):''
+ if(checked&&$('#checkDrive'))$('#checkDrive').checked=true
 
  $('#start').disabled=!valid||!!$('#start').dataset.pending
  $('#swapStops').disabled=!a&&!b
@@ -1418,7 +1430,7 @@ if(btn.disabled||btn.dataset.pending||!start||!end)return
 const estimate=$('#checkDrive')?.checked===true&&!offline(start,end)
 btn.dataset.pending='1';btn.disabled=true;btn.textContent='Checking roads…';err('')
 let path
-try{path=await findRoad(start,end)}catch(ex){if(btn.isConnected&&dlg.open&&orig===draft&&start===draft.a&&end===draft.b){err(ex.message);const retry=document.createElement('button');retry.className='soft';retry.textContent='Choose offline route';retry.onclick=()=>offlinePicker(start);$('.err').append(document.createElement('br'),retry);retry.scrollIntoView({block:'nearest'})}return}
+try{path=await findRoad(start,end)}catch(ex){if(btn.isConnected&&dlg.open&&orig===draft&&start===draft.a&&end===draft.b){err(ex.message+(estimate?' Google compares distance only. No Google check was used.':''));const retry=document.createElement('button');retry.className='soft';retry.textContent='Choose offline route';retry.onclick=()=>offlinePicker(start);$('.err').append(document.createElement('br'),retry);retry.scrollIntoView({block:'nearest'})}return}
 finally{if(btn.isConnected){delete btn.dataset.pending;btn.textContent='Start journey';dist()}}
 if(!btn.isConnected||!dlg.open||orig!==draft||start!==draft.a||end!==draft.b)return
 clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();note('Journey started! Add steps to move.');if(estimate)void compareDrive(start,end,path)}
@@ -1438,7 +1450,7 @@ function mapsPanel(a,b,allowEstimate=false){
  const coords=p=>p.a.toFixed(6)+','+p.b.toFixed(6)
  const q=new URLSearchParams({api:'1',origin:coords(a),destination:coords(b),travelmode:'driving',avoid:'ferries'})
  return '<div class="mapCheck"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?'+q+'">Preview in Google Maps ↗</a><small>Opens both points in Google Maps and requests no ferries. Directions may differ from your game route.</small>'+
- (allowEstimate&&location.origin==='https://travexx.github.io'?'<label class="estimateOption"><input type="checkbox" id="checkDrive"><span>Compare Google driving distance<small>On Start journey, send both points to Google through StepQuest. Up to 10 checks per browser and 100 total per day, resetting at midnight UTC. Your game follows the road planner.</small></span></label>':'')+'</div>'
+ (allowEstimate&&location.origin==='https://travexx.github.io'?'<label class="estimateOption"><input type="checkbox" id="checkDrive"><span>Compare Google driving distance<small>On Start journey, send both points to Google through StepQuest. Up to 10 checks per browser and 100 total per day, resetting at midnight UTC. Google compares distance only after the game finds a road.</small></span></label>':'')+'</div>'
 }
 // Reserve one slot per confirmed custom journey. A slow estimate never blocks play.
 async function compareDrive(a,b,journey){
@@ -1634,6 +1646,16 @@ links.push(
  ['São Paulo','Nova Iguaçu','BR-116 via the Paraíba Valley',[[-23.47,-46.51],[-23.39,-46.23],[-23.22,-45.91],[-23.04,-45.56],[-22.81,-45.2],[-22.58,-44.97],[-22.47,-44.45],[-22.54,-44.11],[-22.68,-43.84]]]
 )
 linkAreas.push('Asia','Europe','Europe','Asia','Asia','South America','South America')
+// Simplified inland highway corridors. Keep Halifax on the peninsula side.
+const highwayLinks=[
+['San Diego','Phoenix','I-8 / AZ 85 / I-10',[[32.76,-117.15],[32.78,-116.96],[32.84,-116.75],[32.82,-116.53],[32.69,-116.27],[32.67,-116.09],[32.78,-115.99],[32.77,-115.55],[32.77,-115.05],[32.71,-114.73],[32.73,-114.62],[32.724,-114.613],[32.68,-114.52],[32.67,-114.14],[32.68,-113.95],[32.84,-113.54],[32.94,-113.18],[32.94,-112.71],[33.1,-112.63],[33.38,-112.62],[33.46,-112.62],[33.46,-112.25]]],
+['Quebec City','Fredericton','Pierre Laporte Bridge / A-20 / A-85 / NB 2',[[46.79,-71.27],[46.76,-71.29],[46.748,-71.288],[46.734,-71.284],[46.72,-71.27],[46.76,-71.15],[46.82,-70.99],[46.98,-70.56],[47.17,-70.33],[47.37,-70.03],[47.57,-69.84],[47.8,-69.55],[47.82,-69.51],[47.71,-69.4],[47.61,-69.24],[47.55,-68.98],[47.44,-68.8],[47.38,-68.33],[47.28,-68.06],[47.09,-67.76],[47.04,-67.75],[46.87,-67.73],[46.74,-67.71],[46.46,-67.64],[46.16,-67.61],[46.05,-67.54],[45.91,-67.31],[45.87,-67.04],[45.92,-66.85],[45.94,-66.69]]],
+['Fredericton','Moncton','NB 7 / Trans-Canada 2',[[45.93,-66.63],[45.87,-66.59],[45.84,-66.47],[45.87,-66.34],[45.89,-66.28],[45.88,-66.12],[45.89,-65.97],[45.95,-65.7],[45.99,-65.46],[46.04,-65.17],[46.11,-64.98],[46.12,-64.87]]],
+['Moncton','Truro','NB 2 / NS 104',[[46.1,-64.75],[46.13,-64.69],[46.1,-64.57],[45.98,-64.51],[45.91,-64.38],[45.89,-64.33],[45.86,-64.28],[45.82,-64.23],[45.76,-64.18],[45.68,-64.09],[45.64,-63.94],[45.61,-63.77],[45.54,-63.65],[45.46,-63.57],[45.4,-63.46],[45.39,-63.33],[45.36,-63.32]]],
+['Truro','Halifax','NS 102 / Bayers Road',[[45.36,-63.32],[45.28,-63.32],[45.17,-63.35],[45.1,-63.4],[45.02,-63.49],[44.95,-63.52],[44.89,-63.52],[44.81,-63.58],[44.77,-63.66],[44.74,-63.68],[44.7,-63.68],[44.66,-63.67],[44.654,-63.63],[44.652,-63.611],[44.646,-63.604],[44.645,-63.584]]]
+]
+links.push(...highwayLinks)
+linkAreas.push(...highwayLinks.map(()=>'North America'))
 graph=null
 
 function displayRoutes(){
