@@ -96,7 +96,68 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
  .xpTabs button{flex:1;font-size:14px;padding:10px 0;white-space:nowrap;color:#31514f}
  .xpTabs button[aria-pressed=true]{background:#087967;color:white;border-radius:11px}
  @media(max-width:520px){.xpTabs button{font-size:12px;letter-spacing:-.3px}.xpTabs{gap:1px}.xpSummary{padding:10px;font-size:14px}.xpSummary small{font-size:11px}}
- </style>
+ dialog:has(#skMain) .xpSummary{display:none}
+dialog:has(#skMain) button{touch-action:manipulation}
+dialog:has(#skMain) .xpTabs{margin:10px 0}
+dialog:has(#skMain) .xpTabs button{min-height:44px}
+#skMain{font-size:14px;color:#193b49;font-variant-numeric:tabular-nums}
+.skWallet,.skSize,.skHead,.skGroup h3{display:flex;align-items:center;justify-content:space-between}
+.skWallet{background:#113f45;color:white;padding:10px 15px;border-radius:16px;gap:10px;position:sticky;top:0;z-index:3;box-shadow:0 3px 6px #1234}
+.skWallet strong{font-size:23px;color:#ffda84;vertical-align:middle;margin-right:3px}
+.skWallet span{font-size:12px;color:#ccf3eb;text-align:right}
+.skPaths{display:none}
+.skSize{margin:10px 0}
+.skSize div{display:flex;padding:3px;background:#edf2f2;border-radius:15px}
+.skSize button{height:44px;width:54px;padding:0;color:#436071}
+.skSize button[aria-pressed=true]{background:white;color:#086c5e;box-shadow:0 2px 4px #17303d26;border-radius:12px}
+.skBoard,.skPaths{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.skBoard{display:grid}
+.skGroup h3{justify-content:center;color:var(--ink);font-size:16px;gap:6px;margin:4px 0 10px}
+.skNode{background:white;border:1px solid #dce6e6;box-shadow:0 3px 0 #193b4909;border-radius:18px;padding:12px;margin-bottom:10px}
+.skHead strong{font-size:17px;letter-spacing:-.3px}
+.skHead b{font-size:13px;color:var(--ink)}
+.skMeter{display:flex;gap:3px;margin:9px 0}
+.skMeter i{height:7px;flex:1;background:#e3ebed;border-radius:4px}
+.skMeter .filled{background:var(--ink)}
+.skEffect{font-size:14px;font-weight:650;color:var(--ink)}
+.skBtns{display:grid;grid-template-columns:1fr 1.15fr;gap:7px;margin:10px 0 6px}
+.skBtns button{min-height:46px;padding:4px 0;background:var(--wash);color:var(--ink);font-size:13px;border-radius:13px}
+.skBtns button:last-child{color:white;background:var(--ink)}
+.skBtns button:disabled{background:#eff3f4;color:#677781;opacity:1}
+.skNode small,.skNote{font-size:12px;color:#526674;display:block;line-height:1.4}
+.skNote{text-align:center;padding:2px 0 8px}
+.skTry{width:100%;margin:10px 0;background:#fff0cc;color:#754714;min-height:46px}
+@media(max-width:730px){
+dialog.wide:has(#skMain){width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;box-sizing:border-box;border:0;border-radius:0;margin:0;padding:max(8px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));background:#f7faf9;overscroll-behavior:contain}
+dialog:has(#skMain) h2{font-size:21px}
+dialog:has(#skMain)>.row button{width:44px;height:44px}
+dialog:has(#skMain) .xpTabs{margin:2px 0 10px}
+dialog:has(#skMain) .xpTabs button{font-size:13px}
+.skPaths{display:grid;margin-top:12px;gap:6px}
+.skPaths button{display:flex;flex-direction:column;gap:3px;background:white;color:var(--ink);border:2px solid #e3eaea;padding:8px 0;font-size:13px;letter-spacing:-.15px}
+.skPaths button[aria-pressed=true]{border-color:var(--ink);background:var(--wash)}
+.skPaths small{font-size:11px;color:inherit;font-weight:500}
+.skBoard{display:block}.skGroup h3,.skGroup[data-open=false]{display:none}
+.skNode{padding:14px}.skBtns button{font-size:15px}
+.skWallet>div{white-space:nowrap}
+.skWallet span{max-width:112px}
+}
+@media(max-width:360px),(max-height:740px){
+dialog.wide:has(#skMain){padding-inline:10px}
+.skNode{padding:10px;margin-bottom:8px}.skMeter{margin:6px 0}.skBtns{margin:6px 0 4px}.skWallet{padding:6px 10px}.skPaths{margin-top:8px}.skPaths button{padding:5px 0;font-size:12px}.skSize{margin:5px 0}
+}
+@media(max-width:730px) and (max-height:630px){
+dialog.wide:has(#skMain){padding-top:max(0px,env(safe-area-inset-top))}
+dialog:has(#skMain) .xpTabs{margin:0 0 4px;padding:0}
+.skPaths button{display:grid;grid-template-columns:auto auto;gap:1px 3px;padding:4px 0}
+.skPaths svg{width:15px;height:15px}.skPaths small{grid-column:1 / -1}
+.skSize{margin:3px 0}.skSize div{padding:0}
+.skNode{padding:7px 9px;margin-bottom:5px}.skMeter{margin:4px 0}
+.skBtns{margin:5px 0 3px}.skBtns button{min-height:44px}
+.skHead strong{font-size:15px}.skEffect{font-size:13px}
+}
+.skPaths button{min-height:44px}
+</style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
 <main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player" tabindex="0" role="button" aria-label="Explorer progress" onclick="xpPanel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();xpPanel()}"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
 <dialog></dialog>
@@ -1260,43 +1321,58 @@ function xskAllowed(i,d){
  if(d===1)return n<cap&&xskPoints()>0&&(i%2===0||skillRank(xskNodes[i-1][0])>0)
  return d===-1&&n>0&&(i%2!==0||n>1||!skillRank(xskNodes[i+1][0]))
 }
-function xskChange(i,d){
- if(!xskAllowed(i,d))return
- const top=dlg.scrollTop,key=xskNodes[i][0]
- g.skills??={}
- g.skills[key]=skillRank(key)+d
- if(key==='scope')mappedPath=null
- save()
- xpPanel('skills')
+let skPath=0,skSize=1
+function skLimit(i,d){
+ if(!xskAllowed(i,d))return 0
+ const [key,,cap]=xskNodes[i],n=skillRank(key)
+ const floor=i%2===0&&skillRank(xskNodes[i+1][0])?1:0
+ return Math.min(skSize,d>0?Math.min(cap-n,xskPoints()):n-floor)
+}
+function skUpdate(focus){
+ const top=dlg.scrollTop
+ dlg.querySelector('#skMain').innerHTML=skContents()
+ const el=dlg.querySelector('#'+focus)
+ if(el&&!el.disabled)el.focus({preventScroll:true})
  dlg.scrollTop=top
 }
-function skillView(){
+function xskChange(i,d){
+ const amount=skLimit(i,d)
+ if(!amount)return
+ const key=xskNodes[i][0]
+ g.skills??={}
+ g.skills[key]=skillRank(key)+amount*d
+ if(key==='scope')mappedPath=null
+ save()
+ skUpdate('sk'+i+(d>0?'plus':'minus'))
+}
+function skIcon(i){
+ return '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">'+[
+ '<circle cx="12" cy="12" r="9.5"/><path d="M16.5 7.5 14 14l-6.5 2.5L10 10Z" fill="currentColor"/>',
+ '<path d="M2 9l5-6h10l5 6-10 12zM2 9h20M7 3l5 18 5-18"/>',
+ '<g fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.3" ry="3.1"/><ellipse cx="9" cy="6" rx="2.3" ry="3.2"/><ellipse cx="15" cy="6" rx="2.3" ry="3.2"/><ellipse cx="20" cy="10" rx="2.3" ry="3.1"/><path d="M12 10C8 10 2 19 7 21c2 1 3-1 5-1s3 2 5 1c5-2-1-11-5-11"/></g>'
+ ][i]+'</svg>'
+}
+function skContents(){
  const pts=xskPoints()
- return `<style>
- .xskTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
- .xskTop b{background:#126656;color:white;padding:7px 12px;border-radius:20px}
- .xskGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(198px,100%),1fr));gap:10px}
- .xskPath{background:var(--xskBg);padding:12px;border-radius:20px;color:var(--xskInk);text-align:center}
- .xskPath h3{font-size:16px;margin:0 0 10px}
- .xskNode{background:#ffffffed;border-radius:14px;padding:10px 6px;font-size:15px}
- .xskNode small{display:block;font-size:13px;line-height:1.4;margin:4px 0}
- .xskLink{height:18px;width:4px;margin:auto;background:currentColor}
- .xskRanks{display:flex;align-items:center;justify-content:space-evenly;gap:3px;margin-top:6px;font-size:14px}
- .xskRanks button{width:42px;height:42px;background:var(--xskBg);font-size:20px}
- .xskRanks button:last-child{background:var(--xskInk);color:white}
- .xskRanks button:disabled{opacity:.36}
- </style>
- <div class="xskTop"><b role="status">${pts} point${pts===1?'':'s'} available</b><small>1 point per level after level 1</small></div>
- <p>${g.demo?'Preview only. Log your own steps to start earning skill points.':'Spend one point on the first skill to unlock the next in its path. Use − to return a point for free.'}</p>
- <div class="xskGrid">${xskPaths.map(([title,emoji,ink,bg,...nodes],path)=>
- `<div class="xskPath" style="--xskInk:${ink};--xskBg:${bg}"><h3>${emoji} ${title}</h3>${nodes.map(([key,name,cap,step,unit],tier)=>{
- const i=path*2+tier,n=skillRank(key),locked=tier&&!skillRank(nodes[0][0])
+ return `<div class="skWallet"><div role="status" aria-live="polite"><strong>${fmt(pts)}</strong> ${pts===1?'point':'points'} ${g.demo?'in demo':'available'}</div><span>Level ${fmt(level())} · ${fmt(10000-cycleXP()%10000)} XP to go</span></div>
+ <div class="skPaths">${xskPaths.map(([title,,ink,bg,...nodes],j)=>`<button style="--ink:${ink};--wash:${bg}" id="skpath${j}" aria-pressed="${j===skPath}" onclick="skPath=${j};skUpdate(this.id)">${skIcon(j)}<b>${['Explorer','Treasure','Companion'][j]}</b><small>${nodes.reduce((a,[key])=>a+skillRank(key),0)} invested</small></button>`).join('')}</div>
+ ${g.demo?`<button class="skTry" onclick="steps()">Log steps to start earning points ›</button>`:`<div class="skSize"><b>Points per tap</b><div>${[1,5,Infinity].map((n,k)=>`<button id="sksize${k}" aria-pressed="${skSize===n}" onclick="skSize=${n};skUpdate(this.id)">${k===2?'Max':n}</button>`).join('')}</div></div>`}
+ <div class="skBoard">${xskPaths.map(([title,,ink,bg,...nodes],j)=>`<div class="skGroup" data-open="${j===skPath}" style="--ink:${ink};--wash:${bg}"><h3>${skIcon(j)} ${title}</h3>${nodes.map(([key,name,cap,step,unit],tier)=>{
+ const i=2*j+tier,n=skillRank(key),add=skLimit(i,1),sub=skLimit(i,-1)
+ const locked=tier&&!skillRank(nodes[0][0]),guard=!tier&&n===1&&skillRank(nodes[1][0])
  const amount=k=>'+'+step*k+(key==='coins'&&k===1?unit.replace('coins','coin'):unit)
- return `<div class="xskNode"><strong>${name}</strong><small>${n?amount(n):amount(1)+' per rank'}</small>
- <div class="xskRanks"><button aria-label="Refund one rank of ${name}" onclick="xskChange(${i},-1)" ${xskAllowed(i,-1)?'':'disabled'}>−</button><b>${n} / ${cap}</b><button aria-label="Upgrade ${name}" onclick="xskChange(${i},1)" ${xskAllowed(i,1)?'':'disabled'}>+</button></div>
- <small>${locked?'Requires '+nodes[0][1]+' 1':n===cap?'Fully trained':n?'Next · '+amount(n+1):'Untrained'}</small></div>`
- }).join('<div class="xskLink"></div>')}</div>`).join('')}</div>
- <p>Skills apply to future steps. Your cat earns bonuses once per daily goal. Refund the lower skill first to remove the last rank above it.</p>`
+ const hint=locked?'Unlock with '+nodes[0][1]+' rank 1':guard?'Refund '+nodes[1][1]+' first to remove this rank':n===cap?'Fully trained':!g.demo&&!pts?'Level up or refund points to train':n?'Next · '+amount(n+(add||1)):add>1?'Next · '+amount(add):'Ready to train'
+ return `<section class="skNode"><div class="skHead"><strong>${name}</strong><b>${n} / ${cap}</b></div>
+ <div class="skMeter">${Array.from({length:cap},(_,k)=>'<i class="'+(k<n?'filled':'')+'"></i>').join('')}</div>
+ <div class="skEffect">${n?amount(n):amount(1)+' per rank'}</div>
+ <div class="skBtns"><button id="sk${i}minus" aria-label="Refund ${sub||1} rank${sub>1?'s':''} of ${name}" onclick="xskChange(${i},-1)" ${sub?'':'disabled'}>Refund${sub?' '+sub:''}</button><button id="sk${i}plus" aria-label="Upgrade ${name}" onclick="xskChange(${i},1)" ${add?'':'disabled'}>${locked?'Locked':n===cap?'Max rank':add?'Train +'+add:'Train'}</button></div>
+ <small>${hint}</small></section>`
+ }).join('')}</div>`).join('')}</div>
+ <div class="skNote">${g.demo?'Demo preview · Earn one skill point per level.':'One point per level · Auto-save · Free refunds'}</div>`
+}
+function skillView(){
+ skSize=1
+ return '<div id="skMain">'+skContents()+'</div>'
 }
 </script><script>// Outfit palettes follow the original SVG's cap, brim, pack, pocket, scarf and fur.
 const xmWardrobe=[
