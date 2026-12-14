@@ -96,7 +96,44 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
  .xpTabs button{flex:1;font-size:14px;padding:10px 0;white-space:nowrap;color:#31514f}
  .xpTabs button[aria-pressed=true]{background:#087967;color:white;border-radius:11px}
  @media(max-width:520px){.xpTabs button{font-size:12px;letter-spacing:-.3px}.xpTabs{gap:1px}.xpSummary{padding:10px;font-size:14px}.xpSummary small{font-size:11px}}
- dialog:has(#skMain) .xpSummary{display:none}
+ #vista{inset:0;cursor:default;pointer-events:none}
+#vista,#where,#launch,#choose{display:none}
+.trailMode #vista,.welcome #vista,.welcome #launch,.trailMode #where,.choosing #choose{display:block}
+.trailMode .controls,.trailMode #trailCat,.trailMode main>canvas:first-child,.welcome header,.welcome main>:not(#vista,#launch),.choosing header nav,.choosing header .tools,.choosing #pick,.trailMode #stroll{display:none!important}
+.welcome main{height:100dvh;min-height:510px}
+.choosing main{height:calc(100dvh - 78px);min-height:430px}
+#launch,#choose,#where{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#launch{top:50%;transform:translate(-50%,-50%);padding:28px;width:min(400px,92%);border-radius:32px;background:#fffdf4;box-shadow:0 6px 0 #38624d35,0 15px 50px #12374430}
+#launch .brand{justify-content:center;font-size:30px}
+#launch h1{font-size:26px;margin:12px 0 6px}
+#launch p,#choose p{font-size:14px;line-height:1.5;color:#506a7c;margin:6px auto 16px}
+#launch .primary{width:100%;margin:6px 0 0}
+#launch select,#choose select{background:#fff;border:2px solid #cae3de;color:#24445b;height:50px;font-size:16px;min-width:0;text-overflow:ellipsis}
+#launch .mascot{margin:20px auto 4px;border-radius:50%;width:108px;height:108px;background:#ffdf89;border:5px solid #fff2c4;box-shadow:0 3px #f3be61}
+#launch .mascot svg{width:94px;height:99px;transform:rotate(7deg)}
+#choose{bottom:20px;padding:16px 20px;width:min(480px,94%);text-align:left}
+#choose .soft{font-size:13px}
+#choose p{margin:2px 0 9px}
+#choose select{margin:0}
+#where{top:22px;left:57%;padding:10px 20px;border-radius:24px;max-width:50%;background:#fffcf1ed;border:2px solid white;box-shadow:0 4px 0 #23638422;pointer-events:none;font-size:15px}
+#where small{display:block;font-size:12px;margin-top:3px;color:#327065}
+.trailMode aside{pointer-events:auto}
+#choose h2{font-size:20px;overflow-wrap:anywhere;margin:0}
+@media(max-width:800px){
+.choosing main{height:calc(100dvh - 60px)}
+#where{top:14px;left:auto;right:3%;transform:none;max-width:48%;font-size:13px;padding:8px 12px;border-radius:16px}
+#where small{font-size:11px}
+#choose{bottom:max(10px,env(safe-area-inset-bottom));padding:13px}
+#launch{padding:22px}
+.trailMode .player{pointer-events:auto}
+.trailMode #reward{top:80px}
+}
+@media(prefers-reduced-motion:no-preference){
+.choosing main,.trailMode #vista,#launch{animation:enterScene .42s ease-out}
+@keyframes enterScene{from{opacity:.25}to{opacity:1}}
+}
+
+dialog:has(#skMain) .xpSummary{display:none}
 dialog:has(#skMain) button{touch-action:manipulation}
 dialog:has(#skMain) .xpTabs{margin:10px 0}
 dialog:has(#skMain) .xpTabs button{min-height:44px}
@@ -159,7 +196,10 @@ dialog:has(#skMain) .xpTabs{margin:0 0 4px;padding:0}
 .skPaths button{min-height:44px}
 </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
-<main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player" tabindex="0" role="button" aria-label="Explorer progress" onclick="xpPanel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();xpPanel()}"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
+<main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><canvas id="vista" aria-label="Side view of your walking journey"></canvas>
+<section id="launch" class="card"><div class="logo"></div><div class="mascot"></div><h1>Where will you start?</h1><p>Choose a city, then pick a destination on the globe. Your steps will take you there.</p><input type="search" id="originSearch" placeholder="Search city or country" aria-label="Search city or country"><select id="originCity" aria-label="Starting city"></select><button id="toGlobe" class="primary">Explore the globe →</button></section>
+<section id="choose" class="card"><div class="row"><h2 id="depart"></h2><button id="anotherCity" class="soft">Change start</button></div><p>Tap a city on the globe or choose one below to start walking.</p><select id="destinationCity" aria-label="Destination city"></select></section>
+<div id="where"></div><aside><section class="card player" tabindex="0" role="button" aria-label="Explorer progress" onclick="xpPanel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();xpPanel()}"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
 <dialog></dialog>
 <script>
 const $=s=>document.querySelector(s),dlg=$('dialog'),canvas=$('canvas'),ctx=canvas.getContext('2d')
@@ -1083,7 +1123,7 @@ function citySelect(k,dist){
 let markers=[]
 function showCities(c,pos){
  markers=[]
- const visible=cities.map(p=>[p,...pos(p)]).filter(([,x,y,z])=>z>.08&&x>8&&x<W-8&&y>8&&y<H-10)
+ const visible=cities.filter(p=>!mode('choosing')||destinationSet.has(pointKey(p))).map(p=>[p,...pos(p)]).filter(([,x,y,z])=>z>.08&&x>8&&x<W-8&&y>8&&y<H-10)
  visible.sort((a,b)=>Number(b[0].country===draft[selecting]?.country)-Number(a[0].country===draft[selecting]?.country)||b[3]-a[3])
  c.save();c.font='bold 13px system-ui';c.textAlign='center'
  const boxes=[]
@@ -1280,13 +1320,14 @@ function stroll(from,to,n,rewards,before){
  walking={from,to,n,rewards,message,levelUp:level()>before,current:from,phase:0}
  $('#notice').hidden=true;$('#reward').hidden=true
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||to<=from)return endWalk()
- let box=$('#stroll');box.hidden=false
+ const activeWalk=walking;let box=$('#stroll');box.hidden=false
  let strip=$('#trail'),c=strip.getContext('2d')
  function frame(now){
- if(!walking)return
+ if(walking!==activeWalk)return
  let t=clamp((now-t0)/duration,0,1),p=t*t*(3-2*t),phase=t*duration*.014
  walking.current=from+(to-from)*p;walking.phase=phase
  draw()
+ if(mode('trailMode')){if(t<1)walkFrame=requestAnimationFrame(frame);else endWalk();return}
  let w=strip.clientWidth;if(strip.width!==w*2){strip.width=w*2;strip.height=184}c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,w,92)
  let x=34+(w-68)*p
  function line(end,color){c.beginPath();c.moveTo(34,76);c.lineTo(end,76);c.lineWidth=7;c.lineCap='round';c.strokeStyle=color;c.stroke()}
@@ -1398,7 +1439,7 @@ function applyMiles(){
  if(!style){style=document.createElement('style');style.id='xmOutfit';document.head.append(style)}
  const [id,,,palette,bg]=xmEquipped()
  if(style.dataset.outfit===String(id))return
- style.dataset.outfit=id
+ style.dataset.outfit=id;let art=catSvg.replace(/<path d="M42 108[^>]+>/,'');palette.split(' ').forEach((color,i)=>{art=art.replaceAll('#'+xmFills[i],'#'+color)});walker.src='data:image/svg+xml,'+encodeURIComponent(art)
  style.textContent=id===1?'':'.player .portrait{background:#'+bg+';border-color:#'+palette.slice(0,6)+'}'+palette.split(' ').map((color,i)=>{
    const attr=i===9?'stroke':'fill'
    return ':is(.player .portrait,#trailCat) ['+attr+'="#'+xmFills[i]+'"]{'+attr+':#'+color+'}'
@@ -1636,24 +1677,24 @@ trailCat.innerHTML=catSvg.replace('<path d="M40 107','<path class="tail" d="M40 
 canvas.after(trailCat)
 let route,lat,lon,zoom=1,W,H,R,X,Y,selecting,drag,timer
 function overview(){center();zoom=1;draw()}
-function center(){route=road(g.path);let m=route.point(.5);lat=clamp(m.a-min(14,route.length/270),-89,89);lon=m.b;zoom=g.demo?1:clamp(5500/route.length,1,2200);draw()}
+function center(){if(mode('choosing')){lat=draft.a.a;lon=draft.a.b;zoom=1.22;draw();return}route=road(g.path);let m=route.point(.5);lat=clamp(m.a-min(14,route.length/270),-89,89);lon=m.b;zoom=g.demo?1:clamp(5500/route.length,1,2200);draw()}
 function note(s){clearTimeout(timer);$('#notice').textContent=s;$('#notice').hidden=false;timer=setTimeout(()=>$('#notice').hidden=true,3600)}
 const bar=p=>'<div class="track"><i style="width:'+clamp(p*100,0,100)+'%"></i></div>'
 function render(){
 route=road(g.path)
 let n=g.days[today()]||0,p=min(1,g.walk/route.length)
 $('nav').innerHTML=['Globe','Journeys','Upgrades','Gallery'].map((x,i)=>`<button onclick="${['overview','journeys','upgrades','gallery'][i]}()">${icon(x)} ${x}</button>`).join('')
-$('.tools').innerHTML=`<button class="coins" aria-label="Coins and upgrades" onclick="upgrades()">${coin} ${fmt(balance())}</button><button aria-label="Settings" onclick="settings()">${icon('Settings',24)}</button>`
+viewNav();$('.tools').innerHTML=`<button class="coins" aria-label="Coins and upgrades" onclick="upgrades()">${coin} ${fmt(balance())}</button><button aria-label="Settings" onclick="settings()">${icon('Settings',24)}</button>`
 $('.player').innerHTML=`<div class="row"><div class="portrait">${catSvg}</div><div class="grow"><h2>Level ${level()} ${g.demo?'<span class="sample">Demo</span>':''}</h2>${bar(cycleXP()%10000/10000)}<small>${fmt(cycleXP()%10000)} / 10,000 XP</small></div></div>`
 applyMiles()
 $('.steps').innerHTML=`<div class="row"><span>${feet} Today's steps</span></div><div class="num">${fmt(n)}</div>${bar(n/g.goal)}<div class="sub">of ${fmt(g.goal)} steps</div><button class="primary" onclick="steps()">${icon('plus',18)} Add steps</button><div class="row speed"><span>${icon('bolt',19,'#eb971c')} Travel speed</span><b>${speed()}×</b></div>`
 $('.controls').innerHTML=['plus','minus','focus'].map((k,i)=>`<button aria-label="${['Zoom in','Zoom out','Center route'][i]}" onclick="${['scale(1.4)','scale(1/1.4)','center()'][i]}">${icon(k,24)}</button>`).join('')
-$('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><div class="line"></div>➜<div class="line"></div><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':Math.floor(p*100)+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
+$('.route').innerHTML=`<div class="row"><div class="city"><span style="color:#11b986">●</span> ${g.a.name}</div><div class="line"></div>➜<div class="line"></div><div class="city"><span style="color:#ff734f">⚑</span> ${g.b.name}</div></div>${bar(p)}<div class="row"><span><b>${km(min(g.walk,route.length))}</b> / ${km(route.length)}</span><span>${p===1?'Arrived!':(p>0&&p<.01?'<1':Math.floor(p*100))+'% complete'}</span><button class="edit" onclick="planner()">${icon('edit',15)} ${p===1?'New route':'Edit route'}</button></div>`
 draw()
 }
 function scale(v){zoom=clamp(zoom*v,.6,2400);draw()}
 function draw(){
-if(!route||lat==null)return
+if(!route||lat==null||mode('trailMode')||mode('welcome'))return
 W=canvas.clientWidth;H=canvas.clientHeight;let mobile=W<=800,dpr=min(2,devicePixelRatio),c=ctx
 canvas.width=W*dpr;canvas.height=H*dpr;c.scale(dpr,dpr)
 X=W*(mobile?.5:W<1100?.60:.56);Y=mobile?(H-156)/2:H*.46
@@ -1664,7 +1705,13 @@ for(let [x,y,s] of [[.05,.65,1.7],[.22,.29,.8],[.94,.23,1.35],[.83,.72,.92],[.32
 for(let i=0;i<38;i++){let x=(i*.618%1)*W,y=(i*i*.374%1)*H,s=i%3?3:8;c.fillStyle='white';c.beginPath();for(let j=0;j<8;j++){let r=j%2?s*.3:s;c.lineTo(x+cos(j*Math.PI/4)*r,y+sin(j*Math.PI/4)*r)}c.fill()}
 if(zoom>15)terrain(c,W,H,lat,lon,R);else if(typeof drawWorld==='function')drawWorld(c,X,Y,R,lat,lon);else dot(X,Y,R,'#51caff')
 function pos(p){let [x,y,z]=project(p,lat,lon);return [X+x*R,Y+y*R,z]}
-trailCat.hidden=true; if(selecting){showCities(c,pos);return}
+trailCat.hidden=true; if(selecting){
+ showCities(c,pos)
+ if(mode('choosing')){
+  const [x,y,z]=pos(draft.a)
+  if(z>0){dot(x,y,11,'white');dot(x,y,8,'#09856e');dot(x,y,3,'#fef7bb')}
+ }
+ return}
 let progress=min(1,(walking?.current??g.walk)/route.length)
 function line(a,b,color,width,dash=[]){c.beginPath();let visible=false;function vertex(p){let [x,y,z]=pos(p);if(z>=0)c[visible?'lineTo':'moveTo'](x,y);visible=z>=0}vertex(route.point(a));for(let i=1;i<route.pts.length-1;i++)if(route.cum[i]>a*route.full&&route.cum[i]<b*route.full)vertex(route.pts[i]);vertex(route.point(b));c.strokeStyle=color;c.lineCap='round';c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])}
 line(0,progress,'white',10);line(0,progress,'#098e71',6);line(progress,1,'white',8,[6,12]);line(progress,1,'#304962',4,[6,12])
@@ -1746,6 +1793,7 @@ function releaseFinger(e){
  flushGlobe();gestureBase()
  if(!tap)return
  const matched=cityHit(x,y)
+ if(mode('choosing')){if(matched)beginTrip(matched);return}
  if(matched){draft[selecting]=matched;planner(true);return}
  const u=(x-X)/R,v=(y-Y)/R,r=hypot(u,v)
  if(r<=1)picked(offset({a:lat,b:lon},atan2(u,-v),Math.asin(r)))
@@ -1753,7 +1801,7 @@ function releaseFinger(e){
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=releaseFinger
 canvas.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
 canvas.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.12:1/1.12)}
-window.onresize=draw;cat.onload=draw;center();render()
+window.onresize=draw;cat.onload=draw
 </script><script>
 function modal(title,body){endWalk(false);$('#reward').hidden=true;dlg.classList.remove('wide');dlg.scrollTop=0;dlg.innerHTML=`<div class="row"><h2>${title}</h2><button aria-label="Close" onclick="dlg.close()">${icon('close')}</button></div>${body}<div class="err" role="alert"></div>`;dlg.showModal()}
 function err(s){$('.err').textContent=s}
@@ -1787,7 +1835,7 @@ stroll(from,to,n,rewards,before)
 }
 function settings(){modal('Settings',`<form id="prefs"><label>Daily goal in steps<input required id="goal" type="number" min="1" max="999999" value="${g.goal}"></label><label>Step length in meters<input required id="stride" type="number" step=".01" min=".1" max="3" value="${g.stride}"></label><p>Distance uses your step length and speed multiplier. Changes apply to future steps. Journeys follow roads on an illustrated globe. Offline routes use approximate highway distances. Online routes use Valhalla and © OpenStreetMap contributors.</p><button class="primary">Save settings</button></form><p>Progress is stored in this browser. ${g.demo?'You’re currently in demo mode.':''}</p><button class="soft" id="reset">${g.demo?'Leave demo':'Reset progress'}</button>`)
 $('#prefs').onsubmit=e=>{e.preventDefault();g.goal=+$('#goal').value;g.stride=+$('#stride').value;save();dlg.close()}
-$('#reset').onclick=()=>{if(g.demo||confirm('Erase all saved journeys, postcards, steps and upgrades?')){for(const d in pendingDays)delete pendingDays[d];if(g.demo)clearDemo();else g=fresh();save();center();dlg.close()}}}
+$('#reset').onclick=()=>{if(g.demo||confirm('Erase all saved journeys, postcards, steps and upgrades?')){for(const d in pendingDays)delete pendingDays[d];g=fresh();localStorage.removeItem('stepquest1');localStorage.removeItem('stepquestOrigin');dlg.close();firstCity()}}}
 function journeys(){modal('Journeys',`<p>${g.demo?'Sample journey':'Current journey'} · ${g.path.label}</p><h2>${g.a.name} → ${g.b.name}</h2><p>${km(min(route.length,g.walk))} of ${km(route.length)} • ${g.walk>=route.length?'Arrived':km(route.length-g.walk)+' left'}</p><button class="soft" onclick="gallery()">Postcards · ${nextStop()}</button><button class="primary" onclick="browseTrips()">Browse routes</button><button class="soft" onclick="planner()">New route</button>${mapsPanel(g.a,g.b)}<p>Past journeys</p>${g.history.map(h=>`<div class="item">${h.a.name} → ${h.b.name}<small>${h.date} • ${km(h.walk)} • ${h.status}</small></div>`).join('')||'<small>Your past routes will appear here.</small>'}`)}
 let draft
 function planner(resume=false){
@@ -1826,15 +1874,15 @@ let path
 try{path=await findRoad(start,end)}catch(ex){if(btn.isConnected&&dlg.open&&orig===draft&&start===draft.a&&end===draft.b){err(ex.message+(estimate?' Google compares distance only. No Google check was used.':''));const retry=document.createElement('button');retry.className='soft';retry.textContent='Choose offline route';retry.onclick=()=>offlinePicker(start);$('.err').append(document.createElement('br'),retry);retry.scrollIntoView({block:'nearest'})}return}
 finally{if(btn.isConnected){delete btn.dataset.pending;btn.textContent='Start journey';dist()}}
 if(!btn.isConnected||!dlg.open||orig!==draft||start!==draft.a||end!==draft.b)return
-clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();note('Journey started! Add steps to move.');if(estimate)void compareDrive(start,end,path)}
+clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.walk,route.length),status:g.walk>=route.length?'Arrived':'Archived'});Object.assign(g,draft,{walk:0,path});save();center();dlg.close();setView(true);note('Journey started! Add steps to move.');if(estimate)void compareDrive(start,end,path)}
 }
 function pick(k){
  const p=draft[k]||countries.get($('#country'+k).value)?.[0]||draft.a||g.a
- dlg.close();selecting=k;document.body.classList.add('locating');lat=p.a;lon=p.b;zoom=1.45
+ setView(false);dlg.close();selecting=k;document.body.classList.add('locating');lat=p.a;lon=p.b;zoom=1.45
  $('#pick').hidden=false;$('#pick').innerHTML='Tap a city or point · Pinch to zoom <button onclick="planner(true)">Cancel</button>';draw()
 }
 function picked(p){draft[selecting]={...p,name:selecting==='a'?'Start':'Goal',text:p.a.toFixed(4)+', '+p.b.toFixed(4)};planner(true)}
-window.addEventListener('storage',e=>{if(e.key==='stepquest1'&&e.newValue){endWalk(false);g=JSON.parse(e.newValue);dlg.close();center();render()}})
+window.addEventListener('storage',e=>{if(e.key==='stepquest1'&&e.newValue){endWalk(false);g=JSON.parse(e.newValue);dlg.close();if(selecting){closePicker();setView(true)}center();render()}})
 let last=today();setInterval(()=>{if(today()!==last){last=today();render()}},30000)
 
 // Directions stay separate from the game's own map and saved progress.
@@ -2291,11 +2339,247 @@ function browseTrips(){
  $('#routeSearch').oninput=displayRoutes
  $('#continent').onchange=()=>{dlg.scrollTop=0;displayRoutes()};displayRoutes()
 }
+</script><script>const viewCanvas=$('#vista'),sky=viewCanvas.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)')
+const mode=name=>document.body.classList.contains(name)
+const linkedCities=sortedCities.filter(c=>roadGraph().has(pointKey(c)))
+let lead=0,travelOffset=0,priorTime=0
+let destinationSet=null,sceneFrame=0,sceneTime=0,lastFrame=0
+function addCities(box,list,label){
+ box.replaceChildren(new Option(label,''))
+ for(const city of list)box.add(new Option(city.name+' · '+city.country,pointKey(city)))
+}
+function viewNav(){
+ const btn=$('nav button')
+ btn.innerHTML=mode('trailMode')?icon('Globe')+' Globe':feet+' Walk'
+ btn.onclick=()=>setView(!mode('trailMode'))
+}
+function setView(walk){
+ document.body.classList.remove('welcome','choosing')
+ document.body.classList.toggle('trailMode',walk)
+ viewNav()
+ if(walk)startScene()
+ else{cancelAnimationFrame(sceneFrame);sceneFrame=0;center()}
+}
+function firstCity(){
+ document.body.classList.remove('choosing','trailMode')
+ document.body.classList.add('welcome')
+ selecting='intro'
+ const box=$('#originCity')
+ $('#launch .logo').innerHTML=$('.brand').outerHTML
+ $('#launch .mascot').innerHTML=catSvg
+ addCities(box,linkedCities,'Select your starting city')
+ box.value=localStorage.getItem('stepquestOrigin')||''
+ const query=$('#originSearch')
+ query.value=''
+ query.oninput=()=>{
+  const q=normalizeCity(query.value)
+  const list=linkedCities.filter(p=>normalizeCity(p.name+' '+p.country).includes(q))
+  addCities(box,list,list.length?'Choose a city ('+list.length+')':'No matches. Try another city')
+  if(list.length===1)box.selectedIndex=1
+  box.onchange()
+ }
+ const next=$('#toGlobe')
+ box.onchange=()=>next.disabled=!box.value
+ box.onchange()
+ next.onclick=()=>pickDestination(linkedCities.find(c=>pointKey(c)===box.value))
+ startScene()
+}
+function pickDestination(city){
+ if(!city)return firstCity()
+ localStorage.setItem('stepquestOrigin',pointKey(city))
+ cancelAnimationFrame(sceneFrame);sceneFrame=0
+ document.body.classList.remove('welcome','trailMode')
+ document.body.classList.add('choosing','locating')
+ draft={a:city,b:null};selecting='b'
+ destinationSet=reachable(city)
+ const choices=linkedCities.filter(c=>destinationSet.has(pointKey(c)))
+ $('#depart').textContent='From '+city.name
+ const dest=$('#destinationCity')
+ addCities(dest,choices,'Choose a destination ('+choices.length+')')
+ dest.onchange=()=>beginTrip(choices.find(c=>pointKey(c)===dest.value))
+ $('#anotherCity').onclick=()=>{closePicker();firstCity()}
+ lat=city.a;lon=city.b;zoom=1.22
+ draw()
+}
+function beginTrip(end){
+ if(!end||!destinationSet?.has(pointKey(end)))return
+ const start=draft.a,path=offline(start,end)
+ if(!path)return
+ clearDemo()
+ Object.assign(g,{a:start,b:end,path,walk:0})
+ localStorage.removeItem('stepquestOrigin')
+ destinationSet=null;closePicker();save();center();setView(true)
+}
+function startScene(){
+ cancelAnimationFrame(sceneFrame);lastFrame=0
+ function animate(now){
+  if(!mode('trailMode')&&!mode('welcome'))return
+  if(!lastFrame||now-lastFrame>=30||motion.matches){
+   if(!motion.matches&&!dlg.open&&(mode('welcome')||walking||g.walk<route.length))sceneTime+=lastFrame?min(70,now-lastFrame)/1000:0
+   lastFrame=now
+   if(!dlg.open)paintScene()
+  }
+  if(!motion.matches&&!dlg.open&&(!mode('trailMode')||walking||g.walk<route.length||lead<.999))sceneFrame=requestAnimationFrame(animate)
+ }
+ animate(performance.now())
+}
+walker.addEventListener('load',()=>{if(mode('trailMode'))startScene()})
+motion.addEventListener?.('change',startScene)
+window.addEventListener('resize',()=>{if(mode('welcome')||mode('trailMode'))startScene()})
+dlg.addEventListener('close',()=>{if(mode('trailMode'))startScene()})
+// Project nearby cities onto the actual position, including stops between waypoints.
+function landscape(distance){
+ if(mode('welcome'))return {city:0,name:'',seed:4,dry:false}
+ const point=route.point(distance/route.length)
+ let near=Infinity,town=null
+ for(const city of [g.a,g.b,...cities]){
+  if(Math.abs(city.a-point.a)>.35)continue
+  let gap=arc(city,point).length
+  if(gap<near){near=gap;town=city}
+ }
+ const amount=clamp((17-near)/8,0,1)
+ const dry=(point.a>20&&point.a<37&&((point.b> -117&&point.b< -103)||(point.b> -12&&point.b<62)))||(point.a< -18&&point.a> -32&&point.b>119&&point.b<142)
+ const name=amount>.5?town.name:dry?'Desert trail':Math.abs(point.a)>53?'Pine country':Math.abs(point.a)<22?'Tropical trail':'Open countryside'
+ return {city:amount,name,dry,seed:town?Math.abs(Math.round(town.a*100+town.b*87)):4}
+}
+function paintScene(){
+ const c=sky,w=viewCanvas.clientWidth,h=viewCanvas.clientHeight,ratio=min(2,devicePixelRatio)
+ if(!w||!h)return
+ if(viewCanvas.width!==round(w*ratio)||viewCanvas.height!==round(h*ratio)){viewCanvas.width=round(w*ratio);viewCanvas.height=round(h*ratio)}
+ const intro=mode('welcome'),mobile=w<=800
+ let distance=walking?.current??g.walk,env=landscape(distance)
+ const t=motion.matches?0:sceneTime
+ const strideTime=runningPhase()
+ function runningPhase(){
+  if(motion.matches)return 0
+  if(walking){
+   if(walking.originTime==null)walking.originTime=t
+   return (t-walking.originTime)
+  }
+  return 0
+ }
+ const ground=intro?h*.82:min(mobile?h-270:h*.69,$('.route').offsetTop-45)
+ const scale=clamp((ground-(intro?0:55))/385,.6,1.65)
+ const W=w/scale,H=ground/scale
+ const running=!!walking,done=distance>=route.length
+ if(running){travelOffset+=max(0,strideTime-priorTime)*65;priorTime=strideTime}else priorTime=0
+ const scroll=motion.matches?0:t*38+travelOffset
+ c.setTransform(ratio*scale,0,0,ratio*scale,0,ground*ratio)
+ function box(x,y,a,b,color,r=0){c.fillStyle=color;c.beginPath();c.roundRect(x,y,a,b,r);c.fill()}
+ function oval(x,y,a,b,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+ function shape(color,...points){c.fillStyle=color;c.beginPath();for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);c.closePath();c.fill()}
+ function band(spacing,speed,draw,offset=0){
+  let shift=scroll*speed+offset
+  for(let i=Math.floor(shift/spacing)-1;i<Math.ceil((shift+W)/spacing)+1;i++)draw(i*spacing-shift,Math.abs(i%10000))
+ }
+ const grad=c.createLinearGradient(0,-H,0,-60)
+ grad.addColorStop(0,env.dry?'#67bddd':'#68c6f5');grad.addColorStop(.7,'#c2eeff');grad.addColorStop(1,env.dry?'#ffdaa2':'#fff3cf')
+ box(0,-H,W,H+1,grad)
+ for(const [r,color] of [[63,'#fffdd042'],[51,'#fff5be88'],[39,'#fff3a3'],[33,'#ffde75']])oval(W*.77,-H*.69,r,r,color)
+ band(313,.07,(x,i)=>{
+  let y=-H*(.58+i%3*.1)
+  for(let [dx,dy,r] of [[-46,0,23],[-16,-10,33],[17,-4,24],[42,4,16]])oval(x+dx,y+dy,r,r*.8,'#fffff2')
+  box(x-81,y+4,155,12,'#fffff2',6);box(x-45,y+23,92,4,'#fffdf2ad',2)
+ },-73)
+ band(210,.12,(x,i)=>{
+  let y=-H*(.51+.09*sin(i*6.7))
+  shape('#86bdcc',x-157,-62,x,y,x+163,-62)
+  shape('#70aabf',x,y,x+163,-62,x+22,-62,x+40,y+75)
+  if(!env.dry)shape('#f7ffff',x-46,y+(-62-y)*.3,x,y,x+49,y+(-62-y)*.3,x+22,y+(-62-y)*.23,x+8,y+(-62-y)*.34,x-10,y+(-62-y)*.22,x-19,y+(-62-y)*.28)
+ })
+ band(254,.19,(x,i)=>oval(x,-37,210,88+i%3*16,env.dry?'#dfac77':'#7ec8a6'))
+ function pine(x,y,size){
+  box(x-size*.04,y-size*.6,size*.08,size*.6,'#765345')
+  for(let j=0;j<3;j++){
+   let s=size*(.34-j*.06),b=y-size*(.14+j*.2)
+   shape(['#24796b','#389777','#55b77e'][j],x-s,b,x,b-size*.48,x+s,b)
+   shape('#b5e48280',x-s,b,x,b-size*.48,x-s*.2,b-size*.12)
+  }
+ }
+ if(!env.dry)band(44,.32,(x,i)=>pine(x,-42,52+(i*23)%52))
+ else band(120,.32,(x,i)=>{
+  let y=-87-i%3*13
+  shape('#b56847',x-66,-30,x-32,y+9,x-29,y,x+10,y,x+18,y+22,x+31,y+25,x+45,-30)
+  box(x-30,y,40,7,'#ef995a',3)
+  shape('#db8155',x-65,-30,x-32,y+8,x-12,y+8,x-19,-30)
+ })
+ if(env.city){
+  c.save();c.globalAlpha=env.city
+  band(58,.24,(x,i)=>{
+   let height=100+((i+env.seed)*43)%117
+   box(x,-height,57,height,'#81afc2',3);box(x+12,-height-8,26,10,'#81afc2')
+   for(let k=0;k<4;k++)for(let j=1;j<height/19;j++)box(x+6+k*13,-height+j*16,6,9,'#b0d8dd',1)
+  })
+  band(126,.51,(x,i)=>{
+   const n=(i+env.seed)%6,ht=138+n%3*20,y=-ht
+   let wall=['#ffd698','#95d5ce','#ffa789','#ffe298','#90c4e5','#ffd0ac'][n],roof=['#e46949','#357e87','#467994'][n%3]
+   box(x+8,y-26,12,26,'#b16850');box(x,y,125,ht,wall);box(x+101,y,24,ht,'#79594927')
+   shape(roof,x-4,y,x+9,y-22,x+106,y-22,x+129,y)
+   box(x-3,y,131,6,'#fff5d5',2)
+   for(let k=0;k<3;k++){
+    let l=x+12+k*35
+    box(l,y+14,25,34,'#fff6d5',4);box(l+3,y+17,19,27,'#52748a',2)
+    box(l+4,y+18,16,10,'#94d9e5');box(l+11,y+16,2,29,'#ffefcf')
+    box(l-2,y+46,29,4,'#bc7353',2)
+   }
+   box(x+9,-78,78,54,'#36677b',3);box(x+93,-78,22,54,'#496879')
+   for(let j=0;j<3;j++)box(x+12+j*25,-73,21,37,'#91cdd6',2)
+   for(let j=0;j<10;j++)box(x+4+11.7*j,-92,12,23,j%2?'#fff4ce':roof,[0,0,6,6])
+   box(x,-29,125,10,'#98634e')
+  })
+  c.restore()
+ }
+ function tree(x,y,h){
+  box(x-5,y-h*.83,10,h*.83,'#825945',4)
+  for(let [dx,dy,s] of [[0,0,.37],[-.21,0,.2],[.18,-.08,.25],[-.05,-.21,.29]]){
+   oval(x+h*dx,y-h*.74+h*dy,h*s,h*s,'#258664')
+   oval(x+h*dx-3,y-h*.77+h*dy,h*s*.93,h*s*.89,'#67be68')
+   oval(x+h*dx-8,y-h*.84+h*dy,h*s*.64,h*s*.54,'#a6d960')
+  }
+ }
+ band(184,.72,(x,i)=>{
+  if(env.name==='Tropical trail'){box(x,-109,9,96,'#926344',4);for(let j=-1;j<2;j++){for(let k=0;k<2;k++){c.save();c.translate(x+5,-105);c.rotate(j*1.1+(k?1:-1)*.58);oval(0,-22,9,30,k?'#288965':'#60bb77');c.restore()}}}
+  else if(env.city>.5||intro)tree(x,-17,81+i%4*13)
+  else if(env.dry){box(x,-95,16,84,'#428973',8);box(x-16,-62,42,11,'#428973',5);box(x-18,-78,10,26,'#428973',5);box(x+19,-85,10,32,'#428973',5)}
+  else pine(x,-18,92+i%4*23)
+ },27)
+ box(0,-20,W,h/scale+30,env.dry?'#e1a65b':'#78b94b')
+ band(28,.85,(x,i)=>oval(x,-16,19,12+i%3*4,env.dry?'#d09d54':'#95d651'))
+ box(0,-9,W,62,'#f2b96f');box(0,-7,W,47,'#ffdc93')
+ band(37,1,(x,i)=>{oval(x,i*13%40-3,i%5+3,1.6,i%2?'#edb569':'#fff1b7')})
+ box(0,51,W,10,env.dry?'#edbd70':'#b3dc55')
+ band(66,1.36,(x,i)=>{
+  if(env.dry){oval(x,77+i%3*15,17,7,'#c3814b');oval(x-3,74+i%3*15,12,4,'#f6c980');return}
+  oval(x,64,35,13,'#65ae52');oval(x+14,72,33,16,'#388f58')
+  for(let k=0;k<3;k++){
+   let y=67+(i*19+k*7)%59,l=x+k*16
+   shape('#367d50',l,y,l-7,y-13,l+1,y-7,l+7,y-16,l+5,y)
+   oval(l,y-12,4,4,['#fff4d4','#ffc344','#ffa596'][i%3]);oval(l,y-12,1.7,1.7,'#dc752d')
+  }
+ })
+ if(intro)return
+ const advance=done?1:running?.8:0
+ lead=motion.matches?0:lead+(advance-lead)*(running?.045:.016)
+ let px=W*((mobile?.32:.47)+.22*(distance/route.length)+lead*.14)
+ const size=mobile?101:103
+ oval(px,21,42,6,'#9259284d')
+ if(walker.naturalWidth&&!intro) movingCat(c,px,20,size,done?0:t*6.2+travelOffset*.08,1)
+ const where=$('#where'),sub=done?'You arrived!':running?'+'+fmt((distance-walking.from)/g.stride*1000/speed())+' steps':km(max(0,route.length-distance))+' left'
+ const label=env.name+'|'+sub
+ if(where.dataset.text!==label){where.dataset.text=label;where.replaceChildren(document.createTextNode(env.name),document.createElement('small'));where.lastChild.textContent=sub}
+}
+</script><script>
+center();render()
 if(location.hash==='#routes')browseTrips()
-window.addEventListener('hashchange',()=>{if(location.hash==='#routes')browseTrips()})
+else if(!localStorage.getItem('stepquest1')||g.demo){
+ const prev=localStorage.getItem('stepquestOrigin')
+ if(prev)pickDestination(linkedCities.find(city=>pointKey(city)===prev))
+ else firstCity()
+}else setView(true)
+window.addEventListener('hashchange',()=>{if(location.hash==='#routes'){if(selecting){closePicker();setView(false)}browseTrips()}})
 </script><script>const pendingDays={}
 function syncPending(){
- if(dlg.open||selecting||walking)return
+ if(dlg.open||selecting||walking||mode('welcome')||mode('choosing'))return
  const days={...pendingDays}
  for(const date in days)delete pendingDays[date]
  if(delta(days)>0)credit(days)
