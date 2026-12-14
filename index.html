@@ -86,6 +86,7 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
 .estimateOption{display:flex;gap:10px;align-items:flex-start;padding-top:12px;border-top:1px solid #c3dbed;cursor:pointer}
 .estimateOption input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:#09856e}
 .estimateOption small{margin-top:5px;font-weight:500}
+.longTrips{display:flex;align-items:center;gap:10px;color:#126955;background:#e5f5f2;padding:12px;border-radius:14px;cursor:pointer}.longTrips input{width:20px;height:20px;margin:0;accent-color:#09856e}#routesList .flags{color:#417063;font-weight:500;line-height:1.4}
 </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
 <main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
@@ -1657,9 +1658,211 @@ const highwayLinks=[
 links.push(...highwayLinks)
 linkAreas.push(...highwayLinks.map(()=>'North America'))
 graph=null
+</script><script>// Simplified highway waypoints for the illustrated globe, in hundredths of a degree.
+// Each row links two existing places. No vehicle ferries or sea shortcuts.
+const internationalRoads = {
+'Europe':`
+Lisbon|Seville|A6 / A-66|3870 -907 3864 -895 3857 -791 3888 -715 3888 -697 3891 -634 3842 -642 3789 -618
+Seville|Madrid|A-4|3753 -590 3789 -477 3810 -362 3899 -338 3948 -351 4002 -360
+Paris|Luxembourg City|A4 / A31|4895 288 4923 402 4907 600 4912 618 4936 616
+Luxembourg City|Frankfurt|A1 / A64 / A60|4971 645 4977 666 4998 690 4996 790 4999 826
+Paris|Strasbourg|A4|4923 402 4911 619 4910 707 4874 735
+Strasbourg|Basel|A35|4845 748 4808 736 4777 736 4759 756
+Basel|Zurich|A3|4753 759 4755 779 4745 815
+Zurich|Bern|A1|4743 835 4738 805 4729 793 4723 771
+Bern|Geneva|A1|4681 714 4680 664 4656 657 4639 623
+Geneva|Lyon|A40 / A42|4615 609 4611 582 4618 531 4584 505
+Lyon|Turin|A43 / Fréjus road tunnel|4558 592 4556 621 4534 631 4520 666 4508 671 4514 704
+Turin|Milan|A4|4514 771 4534 837 4546 862
+Bologna|Florence|A1|4440 1127 4423 1120 4406 1123
+Bologna|Venice|A13 / Ponte della Libertà|4484 1160 4507 1178 4539 1190 4547 1224 4545 1231
+Venice|Ljubljana|A4 / H4|4545 1231 4547 1224 4563 1256 4580 1302 4589 1359 4589 1391 4574 1405 4596 1430
+Ljubljana|Zagreb|A2 / A3|4594 1466 4581 1517 4586 1564 4580 1581
+Zagreb|Belgrade|A3 / E70|4576 1610 4548 1678 4517 1801 4508 1909 4497 1937 4497 1962 4489 2009
+Zagreb|Budapest|A4 / M7|4628 1636 4641 1672 4646 1698 4665 1738 4690 1805 4719 1843
+Budapest|Novi Sad|M5 / A1|4692 1971 4625 2005 4617 1998 4610 1973 4573 1966
+Novi Sad|Belgrade|A1|4533 1984 4520 2008 4494 2021
+Belgrade|Skopje|E75|4464 2059 4423 2102 4387 2140 4333 2185 4300 2193 4255 2191 4223 2171 4213 2171
+Skopje|Thessaloniki|E75|4196 2164 4172 2179 4149 2220 4115 2252 4109 2255 4074 2260 4065 2280
+Thessaloniki|Athens|A1|4065 2280 4055 2258 4027 2251 3990 2260 3964 2246 3937 2264 3904 2260 3889 2245 3879 2277 3841 2309 3830 2364
+Belgrade|Sofia|A1 / A4 / E80|4423 2102 4387 2140 4333 2185 4316 2259 4299 2285 4293 2294
+Sofia|Plovdiv|A1|4261 2356 4243 2387 4222 2435
+Plovdiv|Istanbul|A1 / A4 / O-3|4222 2480 4206 2558 4177 2620 4172 2636 4167 2659 4140 2736 4120 2783 4105 2854
+Sofia|Bucharest|E83 / Danube Bridge|4279 2376 4307 2389 4341 2461 4351 2568 4386 2600 4389 2602 4392 2597 4418 2605
+Bucharest|Brașov|DN1|4495 2601 4535 2555 4551 2557
+Brașov|Cluj-Napoca|DN13 / A3|4605 2528 4622 2479 4652 2455 4657 2379
+Cluj-Napoca|Debrecen|E60 / M4|4686 2303 4698 2263 4706 2193 4712 2178 4722 2154
+Debrecen|Budapest|M35 / M3|4782 2115 4789 2073 4772 1994
+Vienna|Graz|A2|4781 1624 4747 1611 4711 1580
+Graz|Maribor|A9 / A1|4691 1550 4669 1565
+Maribor|Ljubljana|A1|4624 1526 4617 1497
+Berlin|Wrocław|A13 / A4|5229 1356 5178 1389 5168 1475 5128 1545 5119 1617
+Wrocław|Kraków|A4|5083 1735 5031 1865 5024 1906
+Kraków|Warsaw|S7|5087 2063 5141 2113 5190 2088
+Warsaw|Kaunas|S8 / S61 / A5|5265 2189 5318 2204 5382 2237 5412 2293 5431 2311 5456 2337
+Kaunas|Vilnius|A1|5494 2404 5479 2467
+Kaunas|Riga|Via Baltica|5517 2390 5573 2430 5620 2438 5640 2426 5668 2422
+Riga|Tallinn|E67|5705 2436 5730 2441 5787 2437 5838 2453 5900 2444
+Hamburg|Aarhus|A7 / E45|5407 998 5478 941 5484 933 5549 945 5571 954 5595 983
+Aarhus|Copenhagen|E45 / E20 Great Belt Bridge|5595 983 5571 954 5552 969 5551 978 5537 1035 5530 1080 5534 1098 5535 1114 5545 1135 5545 1216
+Stockholm|Helsinki|E4 / Haparanda–Tornio / E75|5986 1764 6066 1714 6130 1702 6173 1708 6239 1731 6263 1791 6279 1794 6280 1795 6329 1871 6383 2026 6475 2096 6532 2148 6562 2204 6585 2314 6584 2413 6584 2415 6574 2458 6501 2548 6413 2535 6367 2587 6240 2569 6224 2575 6121 2604 6098 2566 6032 2508
+Helsinki|Tampere|E12|6046 2484 6100 2446 6127 2402
+Tampere|Turku|Highway 9|6117 2304 6086 2306
+Malmö|Gothenburg|E6|5572 1310 5607 1278 5667 1291 5710 1228 5749 1208
+Gothenburg|Oslo|E6 / Svinesund Bridge|5789 1199 5829 1192 5875 1134 5909 1126 5910 1125 5928 1113 5946 1071
+Oslo|Stockholm|E18|5994 1103 5958 1182 5939 1250 5938 1351 5927 1522 5961 1654 5963 1708
+Stockholm|Malmö|E4 / E6|5918 1762 5876 1701 5859 1617 5841 1562 5778 1418 5718 1405 5683 1394 5611 1301 5606 1279
+`,
+'Asia':`
+Beijing|Harbin|G1|3982 11673 3968 11818 3997 11953 4112 12112 4179 12345 4389 12531 4513 12610
+Shanghai|Guangzhou|G60 / G45|3082 12093 3031 12017 2910 11966 2895 11887 2846 11796 2860 11587 2710 11497 2583 11493 2374 11470 2328 11361
+Vientiane|Da Nang|Route 13 / Route 9 / Lao Bảo|1836 10365 1839 10398 1741 10481 1668 10499 1658 10516 1669 10623 1662 10661 1662 10674 1681 10710 1646 10758 1630 10793 1620 10813 1613 10813
+Istanbul|Ankara|O-1 Bosphorus Bridge / O-4|4103 2897 4106 2902 4105 2905 4100 2916 4081 2939 4079 2994 4076 3041 4080 3116 4075 3161 4051 3232 4014 3257
+Ankara|İzmir|D200 / D300|3958 3215 3899 3150 3876 3055 3868 2940 3848 2814 3847 2741
+Ankara|Batumi|D750 / D010|4039 3292 4062 3362 4106 3403 4113 3462 4104 3544 4127 3634 4114 3729 4098 3788 4092 3840 4101 3972 4102 4051 4118 4101 4139 4142 4152 4155
+Batumi|Tbilisi|E70 / E60|4180 4179 4211 4203 4222 4267 4210 4304 4199 4360 4199 4411 4185 4472
+Tbilisi|Yerevan|Sadakhlo / M6 / M4|4148 4479 4123 4483 4110 4466 4081 4449 4074 4486 4055 4495
+Tbilisi|Baku|E60 / M2|4156 4500 4133 4508 4109 4537 4069 4636 4062 4715 4034 4816 3996 4892 3999 4941 4029 4967
+Dubai|Muscat|E102 / Khatmat Malaha / Route 1|2515 5556 2513 5601 2508 5632 2498 5635 2478 5645 2435 5672 2397 5708 2368 5786 2360 5825
+Abu Dhabi|Doha|E11 / Salwa Road|2433 5451 2412 5358 2397 5277 2398 5220 2393 5182 2414 5158 2411 5146 2404 5123 2415 5096 2444 5077 2475 5075 2494 5119
+Doha|Riyadh|Salwa / Route 40|2494 5119 2475 5075 2444 5077 2529 4957 2535 4878 2504 4737
+Riyadh|Kuwait City|Route 40 / Route 95|2510 4744 2541 4905 2633 4982 2703 4954 2795 4879 2854 4842 2907 4812
+Medina|Amman|Route 15 / Desert Highway|2493 3947 2628 3829 2762 3764 2839 3657 2995 3572 3019 3573 3146 3581
+Amman|Aqaba|Desert Highway|3146 3581 3030 3572 2965 3531
+Delhi|Kathmandu|NH9 / NH27 / Sunauli|2879 7801 2884 7876 2835 7942 2742 8072 2686 8095 2678 8214 2677 8337 2748 8347 2769 8346 2769 8443 2786 8456 2774 8519
+Kathmandu|Pokhara|Prithvi Highway|2774 8519 2786 8456 2798 8426
+Varanasi|Kolkata|NH19|2528 8308 2496 8401 2420 8502 2398 8613 2368 8698 2325 8786 2260 8834 2259 8835
+Kolkata|Dhaka|Petrapole / Benapole / Padma Bridge|2299 8877 2304 8889 2317 8921 2342 8959 2329 9011 2338 9021 2343 9026 2358 9034
+Mumbai|Pune|Mumbai–Pune Expressway|1906 7293 1906 7297 1902 7311 1876 7340 1865 7375
+Bangkok|Kuala Lumpur|AH2 / North–South Expressway|1358 10028 1341 10000 1322 9983 1254 9994 1181 9976 1048 9910 917 9917 858 9974 762 10008 700 10045 665 10042 645 10042 611 10039 536 10043 484 10073 460 10108 396 10132
+Johor Bahru|Singapore|Johor–Singapore Causeway|146 10377 145 10377 144 10377 141 10376
+Bangkok|Vientiane|AH12 / First Friendship Bridge|1402 10062 1453 10092 1497 10208 1644 10283 1741 10279 1786 10274 1788 10272 1790 10271
+Vientiane|Luang Prabang|Route 13|1830 10242 1893 10245 1944 10224
+Phnom Penh|Ho Chi Minh City|NH1 / Neak Loeung Bridge / QL22|1147 10503 1127 10527 1127 10529 1109 10580 1107 10616 1108 10637
+Ho Chi Minh City|Da Nang|QL1A|1095 10684 1093 10724 1096 10810 1157 10897 1227 10913 1307 10930 1378 10913 1509 10879 1557 10847 1598 10822
+Da Nang|Hanoi|QL1A / Hải Vân Pass|1613 10813 1620 10813 1630 10793 1646 10758 1682 10710 1747 10661 1792 10642 1834 10590 1867 10568 1981 10578 2025 10597 2054 10591
+Hanoi|Guangzhou|QL1A / G7211 / G80|2118 10606 2185 10676 2197 10671 2240 10736 2282 10832 2309 10961 2338 11127 2305 11247
+Guangzhou|Wuhan|G4|2370 11359 2481 11357 2580 11302 2690 11287 2820 11305 2938 11312 2988 11428
+Wuhan|Beijing|G4|3101 11409 3251 11405 3476 11372 3610 11444 3804 11450 3886 11550 3964 11615
+Wuhan|Chongqing|G42 / G50|3065 11315 3070 11130 3046 10948 3030 10804 2970 10739
+Chongqing|Chengdu|G76|2942 10559 2959 10506 3012 10463
+Beijing|Ulaanbaatar|G6 / G55 / AH3|4048 11598 4080 11489 4103 11312 4275 11265 4365 11197 4372 11190 4490 11013 4636 10836 4773 10727
+Almaty|Bishkek|A2 / Korday|4320 7662 4343 7501 4300 7471
+Bishkek|Tashkent|A2 / Taraz / Shymkent|4300 7471 4321 7359 4290 7137 4230 6959 4150 6936
+Tashkent|Samarkand|M39|4092 6868 4050 6878 4012 6784
+`,
+'North America':`
+Portland|San Francisco|I-5 / I-80 / Bay Bridge|4500 -12300 4405 -12304 4321 -12334 4244 -12332 4233 -12286 4173 -12264 4131 -12231 4093 -12239 4071 -12235 4059 -12238 4017 -12223 3921 -12202 3868 -12176 3850 -12197 3825 -12207 3806 -12223 3805 -12223 3790 -12231 3782 -12230 3782 -12236 3779 -12239
+Phoenix|Dallas|I-10 / I-20|3334 -11197 3293 -11171 3224 -11099 3197 -11029 3226 -10983 3227 -10871 3227 -10776 3229 -10680 3177 -10645 3110 -10515 3105 -10483 3109 -10405 3142 -10349 3187 -10236 3202 -10208 3226 -10148 3246 -10040 3245 -9973 3240 -9878 3274 -9733
+Seattle|Vancouver|I-5 / Peace Arch / BC 99|4798 -12220 4842 -12233 4876 -12248 4900 -12276 4906 -12281 4912 -12304 4914 -12302 4917 -12296 4922 -12300 4926 -12309
+Guatemala City|Belmopan|CA-9 / CA-13 / Western Highway|1497 -8980 1525 -8910 1566 -8900 1582 -8941 1633 -8942 1692 -8989 1706 -8915 1715 -8907
+Belmopan|Belize City|George Price Highway|1726 -8874 1739 -8855 1748 -8826
+Austin|Monterrey|I-35 / Laredo / MEX 85D|2943 -9849 2837 -9927 2751 -9951 2750 -9951 2748 -9952 2649 -10018
+Monterrey|Mexico City|MEX 57D|2543 -10100 2460 -10065 2365 -10064 2216 -10099 2130 -10052 2059 -10039 2022 -9975 1971 -9922
+Mexico City|Guadalajara|MEX 15D|1929 -9965 1991 -10015 1985 -10116 2034 -10235 2049 -10326
+Mexico City|Puebla|MEX 150D|1933 -9888 1928 -9869 1916 -9844
+Puebla|Guatemala City|MEX 150D / 145D / CA-1|1886 -9740 1885 -9653 1797 -9510 1690 -9355 1675 -9312 1674 -9264 1625 -9213 1567 -9200 1559 -9195 1532 -9147 1485 -9115 1465 -9079
+Guatemala City|San Salvador|CA-1 / San Cristóbal|1431 -9030 1428 -8989 1416 -8967 1399 -8956 1376 -8938
+San Salvador|Tegucigalpa|CA-1 / El Amatillo / CA-5|1365 -8880 1348 -8818 1360 -8777 1352 -8749 1387 -8727
+Tegucigalpa|Managua|CA-1 / El Espino|1388 -8727 1357 -8745 1331 -8718 1345 -8670 1309 -8635 1293 -8592 1250 -8602 1218 -8609
+Managua|Liberia|Pan-American Highway / Peñas Blancas|1197 -8610 1179 -8612 1144 -8583 1122 -8561 1108 -8563
+Liberia|San José|Route 1|1043 -8509 1028 -8497 1000 -8459 1002 -8422
+San José|Panama City|Route 2 / Paso Canoas / Pan-American Highway|986 -8392 956 -8375 937 -8370 915 -8333 896 -8329 864 -8295 853 -8284 844 -8243 822 -8170 810 -8097 823 -8069 851 -8036 862 -8013 888 -7978 894 -7957 894 -7956
+`,
+'South America':`
+Medellín|Cartagena|Ruta 25 / 90|630 -7557 696 -7542 799 -7520 862 -7545 931 -7539 972 -7512 1001 -7535 1034 -7543
+Arequipa|Santiago|PE-1S / Chacalluta / Ruta 5|-1654 -7249 -1690 -7182 -1719 -7094 -1800 -7025 -1831 -7031 -1848 -7030 -1925 -7006 -2026 -6980 -2138 -6967 -2235 -6964 -2306 -6959 -2381 -7031 -2409 -7032 -2539 -6998 -2635 -7057 -2737 -7033 -2857 -7076 -2917 -7103 -2990 -7125 -3032 -7155 -3163 -7156 -3208 -7152 -3266 -7125 -3282 -7097 -3310 -7078
+Bogotá|Medellín|Ruta 50 / 60|481 -7435 520 -7473 545 -7474 591 -7489 620 -7538
+Medellín|Cali|Ruta 25|600 -7561 570 -7562 482 -7575 441 -7606 406 -7620 353 -7630
+Cali|Quito|Panamericana / Rumichaca Bridge|244 -7661 121 -7728 083 -7764 081 -7766 035 -7812 004 -7814
+Quito|Cuenca|E35|-036 -7855 -092 -7862 -125 -7862 -167 -7865 -221 -7884 -274 -7884
+Cuenca|Lima|E35 / Huaquillas / PE-1N|-326 -7915 -333 -7981 -348 -8024 -357 -8045 -411 -8104 -519 -8063 -633 -7981 -677 -7983 -813 -7903 -908 -7857 -1010 -7816 -1110 -7759 -1171 -7714
+Lima|Arequipa|PE-1S / PE-34A|-1223 -7691 -1278 -7657 -1342 -7612 -1407 -7573 -1483 -7494 -1543 -7486 -1585 -7426 -1621 -7362 -1643 -7310 -1660 -7271 -1642 -7251 -1654 -7210
+Arequipa|Cusco|PE-34A / PE-3S|-1632 -7162 -1602 -7139 -1585 -7109 -1548 -7068 -1522 -7036 -1488 -7059 -1447 -7099 -1428 -7122 -1369 -7162
+Arequipa|La Paz|PE-34A / Desaguadero|-1632 -7162 -1602 -7139 -1585 -7109 -1548 -7068 -1550 -7014 -1584 -7003 -1610 -6967 -1656 -6904 -1661 -6853 -1651 -6818
+La Paz|Santa Cruz de la Sierra|RN1 / RN4|-1651 -6818 -1724 -6791 -1766 -6745 -1740 -6616 -1697 -6541 -1694 -6464 -1701 -6321
+Santa Cruz de la Sierra|Asunción|RN9 / Transchaco|-1843 -6327 -2004 -6352 -2101 -6339 -2122 -6255 -2153 -6167 -2235 -6005 -2338 -5877 -2507 -5754 -2521 -5756
+Asunción|Rosario|San Ignacio de Loyola Bridge / RN11|-2521 -5756 -2507 -5754 -2512 -5776 -2529 -5772 -2618 -5818 -2746 -5898 -2915 -5965 -2979 -5994 -3163 -6071 -3236 -6074
+Mendoza|Santiago|RN7 / Los Libertadores / Ruta 60|-3305 -6890 -3294 -6934 -3283 -6962 -3282 -7005 -3283 -7012 -3289 -7028 -3283 -7060 -3310 -7078
+Santiago|Valparaíso|Ruta 68|-3342 -7078 -3340 -7115 -3329 -7141 -3314 -7157
+Buenos Aires|Salto|RN14 / Salto Grande Bridge|-3446 -5869 -3410 -5903 -3409 -5899 -3387 -5891 -3304 -5864 -3248 -5835 -3137 -5811 -3127 -5794 -3127 -5792
+São Paulo|Brasília|SP-330 / BR-050|-2291 -4706 -2117 -4781 -1975 -4793 -1892 -4828 -1817 -4795 -1640 -4754
+`,
+'Africa':`
+Dakar|Thiès|A1|1474 -1724 1472 -1719 1472 -1710
+Cape Town|Johannesburg|N1| -3388 1870 -3373 1896 -3364 1945 -3328 2058 -3235 2258 -3138 2396 -3072 2510 -3062 2550 -3049 2599 -2912 2620 -2828 2700 -2765 2723 -2672 2783
+Cape Town|Windhoek|N7 / B1 / Orange River bridge|-3383 1854 -3346 1873 -3266 1872 -3218 1889 -3165 1872 -3020 1794 -2966 1789 -2876 1771 -2868 1762 -2833 1858 -2658 1813 -2462 1796 -2332 1709
+Windhoek|Gaborone|B6 / Trans-Kalahari Highway|-2255 1758 -2245 1897 -2228 2000 -2264 2056 -2171 2166 -2195 2260 -2399 2274 -2410 2423 -2459 2540
+Pretoria|Maputo|N4 / EN4|-2577 2873 -2587 2923 -2570 3004 -2547 3097 -2544 3196 -2544 3199 -2553 3223 -2595 3246
+Lusaka|Dodoma|Great North Road / Tunduma / TANZAM|-1439 2845 -1398 2867 -1297 3070 -1184 3145 -1022 3310 -932 3276 -935 3285 -891 3345 -884 3429 -839 3481 -777 3569 -717 3573
+Dodoma|Dar es Salaam|T3 / T1|-619 3648 -636 3741 -682 3766 -681 3866 -686 3905
+Dodoma|Arusha|T5 / T14|-568 3571 -482 3574 -425 3575 -376 3581 -343 3683
+Arusha|Kigali|T5 / T3 / Rusumo Bridge|-343 3650 -376 3581 -425 3575 -482 3574 -443 3419 -409 3320 -389 3259 -350 3190 -305 3058 -238 3078 -216 3054
+Nairobi|Kisumu|A104 / A1|-092 3644 -030 3607 -037 3528 -018 3500
+Kisumu|Kampala|Busia / Jinja Nile Bridge|000 3458 046 3411 053 3366 044 3319 044 3318 035 3275
+Kampala|Entebbe|Entebbe Expressway|022 3255 013 3252
+Kampala|Kigali|Mbarara / Katuna|025 3247 -034 3174 -061 3065 -089 3003 -125 2999 -143 3002 -159 3005
+Lusaka|Harare|T2 / Chirundu Bridge / A1|-1576 2828 -1602 2885 -1604 2886 -1632 2883 -1736 3020
+Harare|Maputo|A4 / Beitbridge / N1 / N4|-1815 3110 -2007 3083 -2117 3057 -2221 2999 -2222 2999 -2235 3004 -2305 2990 -2391 2946 -2420 2901 -2509 2899 -2587 2923 -2570 3004 -2547 3097 -2544 3196 -2544 3199 -2553 3223 -2595 3246
+Kigali|Bujumbura|RN1 / Kanyaru|-208 2976 -260 2974 -279 2983 -294 2962 -331 2949
+Nairobi|Addis Ababa|A2 / Moyale|-105 3708 001 3707 035 3759 236 3799 352 3905 405 3831 549 3820 641 3831 706 3847 796 3872 845 3926
+Addis Ababa|Djibouti|Awash / Galafi|855 3927 899 4017 1117 4101 1171 4184 1115 4271 1152 4286
+Lagos|Ibadan|Lagos–Ibadan Expressway|665 338 693 366
+Ibadan|Abuja|A1 / A123 / A2|785 393 850 455 813 534 780 674 840 699
+Lagos|Cotonou|Badagry / Sèmè|646 329 647 312 642 289 638 272 636 244 636 243
+Cotonou|Lomé|RNIE1 / Grand-Popo / Aného|636 218 633 209 627 198 628 178 624 161 621 159 619 141
+Lomé|Accra|Aflao / N1 / Lower Volta Bridge|614 119 612 113 600 095 605 059 605 058 568 002
+Accra|Kumasi|N6|582 -035 624 -056 660 -082 662 -122
+Accra|Abidjan|N1 / Elubo / A100|553 -042 535 -063 512 -124 497 -177 501 -220 529 -278 531 -297 542 -321 522 -374
+Abidjan|Yamoussoukro|Autoroute du Nord|543 -406 588 -482 620 -494
+Yamoussoukro|Bamako|A3 / Sikasso / RN7|769 -503 858 -560 946 -563 1020 -563 1132 -567 1236 -647
+Bamako|Dakar|RN3 / Kidira / N1|1286 -756 1366 -958 1432 -1144 1446 -1222 1377 -1367 1415 -1607 1479 -1693 1474 -1724
+Dakar|Nouakchott|N2 / Diama Dam|1474 -1724 1479 -1693 1504 -1659 1602 -1646 1621 -1641 1622 -1642 1662 -1621 1757 -1611
+`,
+'Oceania':`
+Sydney|Brisbane|Pacific Highway / M1|-3371 15112 -3338 15136 -3283 15166 -3190 15246 -3146 15282 -3031 15310 -2973 15294 -2887 15349 -2817 15352 -2801 15335
+Adelaide|Perth|Eyre Highway / Great Eastern Highway|-3457 13852 -3318 13801 -3249 13777 -3258 13620 -3279 13421 -3213 13367 -3180 13200 -3164 12900 -3190 12600 -3245 12387 -3219 12178 -3120 12165 -3123 11933 -3165 11748
+Adelaide|Yulara|Stuart Highway / Lasseter Highway|-3457 13852 -3249 13777 -3115 13682 -2901 13475 -2729 13362 -2599 13320 -2520 13320 -2527 13202
+Auckland|Wellington|State Highway 1|-3705 17491 -3778 17528 -3797 17577 -3867 17608 -3899 17581 -3948 17567 -4018 17539 -4062 17528 -4109 17488
+`
+}
+for(const [area,rows] of Object.entries(internationalRoads)){
+ for(const row of rows.trim().split('\n')){
+  const [from,to,name,shape]=row.split('|')
+  const values=shape.trim().split(/\s+/).map(Number)
+  const via=[]
+  for(let i=0;i<values.length;i+=2)via.push([values[i]/100,values[i+1]/100])
+  links.push([from,to,name,via])
+  linkAreas.push(area)
+ }
+}
 
-function displayRoutes(){
- const filter=$('#continent').value,search=normalizeCity($('#routeSearch').value)
+</script><script>
+// Show a curated list first. Any connected pair is also available in the city picker.
+const internationalTrips={
+ 'North America':[['Vancouver','Panama City'],['Halifax','Mexico City'],['New York','Guatemala City'],['Toronto','San José'],['San Diego','Halifax'],['San Francisco','Mexico City'],['Mexico City','Panama City'],['Chicago','Belize City'],['Los Angeles','San Salvador']],
+ 'South America':[['Cartagena','Santiago'],['Bogotá','Rio de Janeiro'],['Lima','Buenos Aires'],['Quito','Montevideo'],['Santiago','São Paulo'],['Santiago','Medellín'],['Brasília','La Paz'],['Asunción','Cusco']],
+ 'Europe':[['Lisbon','Istanbul'],['Paris','Athens'],['Madrid','Tallinn'],['Amsterdam','Ankara'],['Rome','Warsaw'],['Porto','Bucharest'],['Vienna','Copenhagen'],['Lisbon','Tbilisi'],['Barcelona','Belgrade'],['Oslo','Helsinki'],['Malmö','Turku'],['Paris','Baku']],
+ 'Asia':[['Singapore','Beijing'],['Bangkok','Hanoi'],['Harbin','Singapore'],['Ulaanbaatar','Singapore'],['Kuala Lumpur','Ho Chi Minh City'],['Shanghai','Vientiane'],['Phnom Penh','Chengdu'],['Muscat','Amman'],['Dubai','Kuwait City'],['Kathmandu','Mumbai'],['Pune','Dhaka'],['Almaty','Samarkand'],['Yerevan','Istanbul'],['Ankara','Vienna']],
+ 'Africa':[['Cape Town','Nairobi'],['Windhoek','Addis Ababa'],['Johannesburg','Kampala'],['Maputo','Kigali'],['Dar es Salaam','Durban'],['Djibouti','Cape Town'],['Dakar','Lagos'],['Nouakchott','Abuja'],['Accra','Bamako'],['Mombasa','Bujumbura']]
+}
+let tripCatalog
+function buildTripCatalog(){
+ const byName=new Map(cities.map(c=>[c.name,c])),byPoint=new Map(cities.map(c=>[pointKey(c),c]))
+ const tours=[]
+ for(const [area,pairs] of Object.entries(internationalTrips)){
+  for(const [start,end] of pairs){
+   const a=byName.get(start),b=byName.get(end)
+   if(!a||!b)continue
+   const path=reachable(a).get(pointKey(b))
+   if(!path)continue
+   const stops=[a,...path.stops.map(k=>byPoint.get(k))]
+   const countries=stops.map(c=>c.country).filter((name,i,all)=>!i||name!==all[i-1])
+   tours.push({a,b,area,d:path.d,long:true,title:new Set(countries).size+' countries',keywords:stops.map(c=>c.name+' '+c.country).join(' '),summary:countries.join(' → ')})
+  }
+ }
+
+
  const entries=corridors.map(([a,b],i)=>{
   const id=i===0?3:i===1?5:i+7
   return {a,b,id,area:region(id),title:cards[id][0]}
@@ -1668,16 +1871,21 @@ function displayRoutes(){
   const a=cities.find(p=>p.name===start),b=cities.find(p=>p.name===end)
   if(a&&b)entries.push({a,b,title,area:linkAreas[i]})
  }
- const shown=entries.filter(t=>(filter==='All continents'||t.area===filter)&&normalizeCity([t.a.name,t.b.name,t.title,t.a.country,t.b.country].join(' ')).includes(search))
- for(const t of shown)t.d=road(offline(t.a,t.b)).length
- shown.sort((x,y)=>x.d-y.d)
- $('#tripCount').textContent=shown.length+' featured routes · Estimated distances. Choose connected cities for more combinations.'
+ for(const t of entries)t.d=road(offline(t.a,t.b)).length
+ return tours.concat(entries)
+}
+function displayRoutes(){
+ const filter=$('#continent').value,search=normalizeCity($('#routeSearch').value),longOnly=$('#longOnly').checked
+ tripCatalog??=buildTripCatalog()
+ const shown=tripCatalog.filter(t=>!longOnly||t.long).filter(t=>(filter==='All continents'||t.area===filter)&&normalizeCity([t.a.name,t.b.name,t.title,t.a.country,t.b.country,t.keywords||''].join(' ')).includes(search))
+ shown.sort((x,y)=>x.long&&y.long?y.d-x.d:x.long?-1:y.long?1:x.d-y.d)
+ $('#tripCount').textContent=shown.length+' routes · Simplified game routes · Distances are approximate. Border access may vary.'
  const list=$('#routesList')
  list.replaceChildren()
- for(const {a,b,id,title,d} of shown){
+ for(const {a,b,id,title,d,long,summary} of shown){
   const tile=document.createElement('button')
   tile.className='tripTile'
-  tile.innerHTML=(id!==undefined?art(id):'<span class="highwayIcon">'+icon('Journeys',24)+'</span>')+'<span>'+a.name+' → '+b.name+'<small>'+title+' · '+km(d)+'</small></span>'
+  tile.innerHTML=(id!==undefined?art(id):'<span class="highwayIcon">'+icon(long?'Globe':'Journeys',24)+'</span>')+'<span>'+a.name+' → '+b.name+'<small>'+title+' · '+km(d)+'</small>'+(long?'<small class="flags">'+summary+'</small>':'')+'</span>'
   tile.onclick=()=>{draft={a,b};planner(true)}
   list.append(tile)
  }
@@ -1685,8 +1893,9 @@ function displayRoutes(){
 }
 
 function browseTrips(){
- modal('Choose a route',`<div class="routeFilters"><select aria-label="Continent" id="continent"><option>All continents</option>${['Africa','Antarctica','Asia','Europe','North America','Oceania','South America'].map(r=>'<option>'+r+'</option>').join('')}</select><button class="soft" onclick="planner()">Plan by city</button></div><button id="offlinePicker" class="soft" onclick="offlinePicker(g.a)">Choose connected cities offline</button><input type="search" id="routeSearch" aria-label="Find a road route" placeholder="Search cities, landmarks or highways"><p id="tripCount"></p><div id="routesList"></div>`)
+ modal('Choose a route',`<div class="routeFilters"><select aria-label="Continent" id="continent"><option>All continents</option>${['Africa','Antarctica','Asia','Europe','North America','Oceania','South America'].map(r=>'<option>'+r+'</option>').join('')}</select><button class="soft" onclick="planner()">Plan by city</button></div><button id="offlinePicker" class="soft" onclick="offlinePicker(g.a)">Choose connected cities offline</button><label class="longTrips"><input type="checkbox" id="longOnly">Long international trips only</label><input type="search" id="routeSearch" aria-label="Find a road route" placeholder="Search cities, countries or highways"><p id="tripCount"></p><div id="routesList"></div>`)
  dlg.classList.add('wide')
+ $('#longOnly').onchange=displayRoutes
  $('#routeSearch').oninput=displayRoutes
  $('#continent').onchange=()=>{dlg.scrollTop=0;displayRoutes()};displayRoutes()
 }
