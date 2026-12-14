@@ -55,9 +55,28 @@ dialog.wide{width:min(740px,95vw)}.albumInfo{margin:16px 0 10px;font-size:15px}.
 .locating nav{pointer-events:none}
 @media(max-width:600px){dialog:has(.placeBlock){padding:14px}.placeBlock{padding:8px}.placeBlock .row{gap:3px}.placeBlock select{font-size:14px}}
 
+
+#trailCat{position:absolute;pointer-events:none;transform:translate(-50%,-95%);line-height:0}
+#trailCat svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 1px 1px #4527163d)}
+@media(prefers-reduced-motion:no-preference){
+ #trailCat svg{transform-origin:50% 98%;animation:breathe 3s ease-in-out infinite}
+ #trailCat .tail{transform-origin:34px 103px;animation:swish 2.7s ease-in-out infinite}
+ #trailCat .eyes{transform-origin:70px 48px;animation:blink 5.2s linear infinite}
+ #trailCat .head{transform-origin:67px 74px;animation:look 8s ease-in-out infinite}
+}
+@keyframes breathe{50%{transform:scale(.99,1.045)}}
+@keyframes swish{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(27deg)}}
+@keyframes blink{0%,37%,41%,83%,87%,100%{transform:scaleY(1)}39%,85%{transform:scaleY(.12)}}
+@keyframes look{0%,55%,83%,100%{transform:rotate(0)}65%,74%{transform:rotate(-8deg)}}
+@media(max-width:800px){
+ .controls{right:3%;gap:5px}.controls button{width:clamp(37px,11vw,44px);height:44px}
+ .player{pointer-events:none}nav button{padding-inline:8px;min-height:44px}
+ .steps .primary{min-height:44px}dialog input,dialog select{font-size:16px}
+}
+@media(max-width:365px){.player{padding-inline:6px}.player .row{gap:4px}.portrait{width:34px;height:34px}}
 </style>
 <header><div class="brand"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffbf42" stroke="#33485c" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="#fff8dc" stroke="#b57128" stroke-width="1.5"/><path d="M34 11 28 29 14 37 20 19Z" fill="#248aa1" stroke="#253e55" stroke-width="2" stroke-linejoin="round"/><path d="M34 11 28 29 20 19Z" fill="#ff704b" stroke="#253e55" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="white"/></svg><div>Step<span>Quest</span></div></div><nav></nav><div class="tools"></div></header>
-<main><canvas aria-label="Interactive world globe. Drag to rotate, use controls to zoom."></canvas><aside><section class="card player"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
+<main><canvas aria-label="Interactive world globe. Drag to rotate, pinch or use controls to zoom."></canvas><aside><section class="card player"></section><section class="card steps"></section></aside><div class="controls"></div><section class="route card"></section><div id="pick" hidden></div><div id="notice" hidden role="status"></div><section id="stroll" class="card" hidden><div class="row"><b id="walkingText"></b><span id="walkingKm"></span><button onclick="endWalk()" class="soft">Skip</button></div><canvas id="trail" aria-hidden="true"></canvas></section><button id="reward" class="card" aria-live="polite" hidden></button></main>
 <dialog></dialog>
 <script>
 const $=s=>document.querySelector(s),dlg=$('dialog'),canvas=$('canvas'),ctx=canvas.getContext('2d')
@@ -1194,6 +1213,14 @@ const total=()=>Object.values(g.days).reduce((a,b)=>a+b,0)+(g.demo?120000:0),lev
 function project(p,a,b){let u=p.a*D,v=(p.b-b)*D,w=a*D;return [cos(u)*sin(v),sin(w)*cos(u)*cos(v)-cos(w)*sin(u),sin(w)*sin(u)+cos(w)*cos(u)*cos(v)]}
 function offset(p,bearing,t){let a=p.a*D,y=sin(a)*cos(t)+cos(a)*sin(t)*cos(bearing);return {a:Math.asin(clamp(y,-1,1))/D,b:((p.b+atan2(sin(bearing)*sin(t)*cos(a),cos(t)-sin(a)*y)/D+540)%360)-180}}
 function arc(a,b){let [x,y,z]=project(b,a.a,a.b),angle=atan2(hypot(x,y),z);return {length:6371.0088*angle,point:t=>offset(a,atan2(x,-y),angle*t)}}
+const trailCat=document.createElement('div')
+trailCat.id='trailCat'
+trailCat.setAttribute('aria-hidden','true')
+trailCat.innerHTML=catSvg.replace('<path d="M40 107','<path class="tail" d="M40 107')
+ .replace('<path d="M30 40','<g class="head"><path d="M30 40')
+ .replace('<path d="M52 46','<path class="eyes" d="M52 46')
+ .replace('<path d="M49 86','</g><path d="M49 86')
+canvas.after(trailCat)
 let route,lat,lon,zoom=1,W,H,R,X,Y,selecting,drag,timer
 function overview(){center();zoom=1;draw()}
 function center(){route=road(g.path);let m=route.point(.5);lat=clamp(m.a-min(14,route.length/270),-89,89);lon=m.b;zoom=g.demo?1:clamp(5500/route.length,1,2200);draw()}
@@ -1223,13 +1250,13 @@ for(let [x,y,s] of [[.05,.65,1.7],[.22,.29,.8],[.94,.23,1.35],[.83,.72,.92],[.32
 for(let i=0;i<38;i++){let x=(i*.618%1)*W,y=(i*i*.374%1)*H,s=i%3?3:8;c.fillStyle='white';c.beginPath();for(let j=0;j<8;j++){let r=j%2?s*.3:s;c.lineTo(x+cos(j*Math.PI/4)*r,y+sin(j*Math.PI/4)*r)}c.fill()}
 if(zoom>15)terrain(c,W,H,lat,lon,R);else if(typeof drawWorld==='function')drawWorld(c,X,Y,R,lat,lon);else dot(X,Y,R,'#51caff')
 function pos(p){let [x,y,z]=project(p,lat,lon);return [X+x*R,Y+y*R,z]}
-if(selecting){showCities(c,pos);return}
+trailCat.hidden=true; if(selecting){showCities(c,pos);return}
 let progress=min(1,(walking?.current??g.walk)/route.length)
 function line(a,b,color,width,dash=[]){c.beginPath();let visible=false;function vertex(p){let [x,y,z]=pos(p);if(z>=0)c[visible?'lineTo':'moveTo'](x,y);visible=z>=0}vertex(route.point(a));for(let i=1;i<route.pts.length-1;i++)if(route.cum[i]>a*route.full&&route.cum[i]<b*route.full)vertex(route.pts[i]);vertex(route.point(b));c.strokeStyle=color;c.lineCap='round';c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])}
 line(0,progress,'white',10);line(0,progress,'#098e71',6);line(progress,1,'white',8,[6,12]);line(progress,1,'#304962',4,[6,12])
-let size=g.demo?(mobile?49:79):(mobile?70:105);let [ax,ay]=pos(route.point(0)),[bx,by]=pos(route.point(1)),near=hypot(ax-bx,ay-by)<180
+let size=mobile?35:54;let [ax,ay]=pos(route.point(0)),[bx,by]=pos(route.point(1)),near=hypot(ax-bx,ay-by)<180
 for(let p of [g.a,g.b]){let [x,y,z]=pos(route.point(p===g.a?0:1));if(z<0)continue;let end=p===g.b;dot(x,y+2,12,'#1d40555e');dot(x,y,11,'white');dot(x,y,7,end?'#ff694d':'#069d71')
-if(end){c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineWidth=4;c.strokeStyle='#493636';c.beginPath();c.moveTo(0,0);c.lineTo(0,-57);c.stroke();c.beginPath();c.moveTo(1,-54);c.bezierCurveTo(18,-65,26,-41,44,-53);c.lineTo(44,-27);c.bezierCurveTo(27,-13,15,-38,1,-26);c.closePath();c.fillStyle='#ff6246';c.fill();c.stroke();dot(0,-58,5,'#ffcb4f');c.restore()}
+if(end){c.save();c.translate(x,y);const flagSize=g.demo?(mobile?49:79):(mobile?70:105);c.scale(flagSize/100,flagSize/100);c.lineWidth=4;c.strokeStyle='#493636';c.beginPath();c.moveTo(0,0);c.lineTo(0,-57);c.stroke();c.beginPath();c.moveTo(1,-54);c.bezierCurveTo(18,-65,26,-41,44,-53);c.lineTo(44,-27);c.bezierCurveTo(27,-13,15,-38,1,-26);c.closePath();c.fillStyle='#ff6246';c.fill();c.stroke();dot(0,-58,5,'#ffcb4f');c.restore()}
 c.font='bold '+(mobile?12:16)+'px Segoe UI';let w=c.measureText(p.name).width+24;if(near)x+=(end?1:-1)*(w/2+5)*(bx>=ax?1:-1);x=clamp(x,w/2+4,W-w/2-4);c.fillStyle='#243f56';c.beginPath();c.roundRect(x-w/2,y+17,w,32,12);c.fill();c.textAlign='center';c.fillStyle='white';c.fillText(p.name,x,y+38)}
 let lastStar
 for(const stop of landmarks()){
@@ -1242,12 +1269,75 @@ for(const stop of landmarks()){
  c.closePath();c.lineJoin='round';c.strokeStyle='#fff';c.lineWidth=5;c.stroke();c.strokeStyle='#b76c0e';c.lineWidth=1.6;c.stroke();c.fillStyle='#ffda48';c.fill();c.restore()
 }
 let [x,y,z]=pos(route.point(progress))
-if(z>=0&&cat.naturalWidth){c.fillStyle='#19486c55';c.beginPath();c.ellipse(x,y,size*.32,7,0,0,7);c.fill();if(walking){let direction=pos(route.point(min(1,progress+.00001)))[0]<x?-1:1;movingCat(c,x,y,size,walking.phase,direction)}else c.drawImage(cat,x-size*.5,y-size,size,size*1.05)}
+if(z>=0&&cat.naturalWidth){c.fillStyle='#19486c55';c.beginPath();c.ellipse(x,y,size*.32,size*.09,0,0,7);c.fill();if(walking){let direction=pos(route.point(min(1,progress+.00001)))[0]<x?-1:1;movingCat(c,x,y,size,walking.phase,direction)}else if(x>-size&&x<W+size&&y>-size&&y<H+size){
+ trailCat.style.cssText='left:'+x+'px;top:'+y+'px;width:'+size+'px'
+ trailCat.hidden=false
+}}
 }
-canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,lat,lon];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(!drag)return;let [x,y,a,b]=drag;lat=clamp(a+(e.clientY-y)/R/D,-90,90);lon=b-(e.clientX-x)/R/D/max(.12,cos(lat*D));draw()}
-canvas.onpointerup=e=>{if(selecting&&drag&&hypot(e.clientX-drag[0],e.clientY-drag[1])<6){let matched=cityHit(e.offsetX,e.offsetY);if(matched){draft[selecting]=matched;drag=null;planner(true);return}let x=(e.offsetX-X)/R,y=(e.offsetY-Y)/R,r=hypot(x,y);if(r<=1){let p=offset({a:lat,b:lon},atan2(x,-y),Math.asin(r));picked(p)}}drag=null}
-canvas.onpointercancel=()=>drag=null
+// Capture only touches that start on the globe. Rebase on every finger change.
+const fingers=new Map()
+let gestureMoved=false,paintFrame=0
+function gestureBase(){
+ const [a,b]=fingers.values()
+ if(!a){drag=null;return}
+ drag={x:a.x,y:a.y,lat,lon,zoom,r:R}
+ if(!b)return
+ gestureMoved=true
+ drag.distance=max(1,hypot(b.x-a.x,b.y-a.y))
+ drag.x=(a.x+b.x)/2;drag.y=(a.y+b.y)/2
+ const u=(drag.x-X)/R,v=(drag.y-Y)/R,d=hypot(u,v)
+ if(d<1)drag.anchor=offset({a:lat,b:lon},atan2(u,-v),Math.asin(d))
+}
+function globePoint(e){
+ const bounds=canvas.getBoundingClientRect()
+ return {x:e.clientX-bounds.left,y:e.clientY-bounds.top}
+}
+function flushGlobe(){
+ if(paintFrame){cancelAnimationFrame(paintFrame);paintFrame=0;draw()}
+}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return
+ flushGlobe()
+ if(!fingers.size)gestureMoved=false
+ fingers.set(e.pointerId,globePoint(e))
+ canvas.setPointerCapture(e.pointerId)
+ gestureBase()
+}
+canvas.onpointermove=e=>{
+ if(!fingers.has(e.pointerId)||!drag)return
+ fingers.set(e.pointerId,globePoint(e))
+ const [a,b]=fingers.values()
+ const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y
+ const dx=x-drag.x,dy=y-drag.y
+ if(hypot(dx,dy)>=6)gestureMoved=true
+ if(b)zoom=clamp(drag.zoom*hypot(a.x-b.x,a.y-b.y)/drag.distance,.6,2400)
+ lat=clamp(drag.lat+dy/drag.r/D,-90,90)
+ lon=drag.lon-dx/drag.r/D/max(.12,cos(lat*D))
+ // Invert the orthographic projection at the moving pinch midpoint.
+ if(b&&drag.anchor){
+  const radius=drag.r*zoom/drag.zoom,u=(x-X)/radius,v=(y-Y)/radius
+  const p=drag.anchor,ratio=u/max(.00001,cos(p.a*D))
+  if(u*u+v*v<1&&Math.abs(ratio)<1){
+   const angle=Math.asin(ratio)
+   lon=p.b-angle/D
+   lat=clamp((atan2(v,Math.sqrt(1-u*u-v*v))+atan2(sin(p.a*D),cos(p.a*D)*cos(angle)))/D,-90,90)
+  }
+ }
+ if(!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=0;draw()})
+}
+function releaseFinger(e){
+ if(!fingers.delete(e.pointerId))return
+ const {x,y}=globePoint(e)
+ const tap=e.type==='pointerup'&&selecting&&!gestureMoved&&!fingers.size&&hypot(x-drag.x,y-drag.y)<6
+ flushGlobe();gestureBase()
+ if(!tap)return
+ const matched=cityHit(x,y)
+ if(matched){draft[selecting]=matched;planner(true);return}
+ const u=(x-X)/R,v=(y-Y)/R,r=hypot(u,v)
+ if(r<=1)picked(offset({a:lat,b:lon},atan2(u,-v),Math.asin(r)))
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=releaseFinger
+canvas.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
 canvas.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.12:1/1.12)}
 window.onresize=draw;cat.onload=draw;center();render()
 </script><script>
@@ -1308,7 +1398,7 @@ clearDemo();if(g.walk>0)g.history.unshift({a:g.a,b:g.b,date:today(),walk:min(g.w
 function pick(k){
  const p=draft[k]||countries.get($('#country'+k).value)?.[0]||draft.a||g.a
  dlg.close();selecting=k;document.body.classList.add('locating');lat=p.a;lon=p.b;zoom=1.45
- $('#pick').hidden=false;$('#pick').innerHTML='Tap a city or point · Drag to rotate <button onclick="planner(true)">Cancel</button>';draw()
+ $('#pick').hidden=false;$('#pick').innerHTML='Tap a city or point · Pinch to zoom <button onclick="planner(true)">Cancel</button>';draw()
 }
 function picked(p){draft[selecting]={...p,name:selecting==='a'?'Start':'Goal',text:p.a.toFixed(4)+', '+p.b.toFixed(4)};planner(true)}
 window.addEventListener('storage',e=>{if(e.key==='stepquest1'&&e.newValue){endWalk(false);g=JSON.parse(e.newValue);dlg.close();center();render()}})
